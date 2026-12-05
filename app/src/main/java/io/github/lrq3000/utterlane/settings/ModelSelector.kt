@@ -69,7 +69,11 @@ fun ModelSelector(openRequested: Boolean = false, onOpenHandled: () -> Unit = {}
                         Column {
                             Text((if (model == selected) "✓ " else "") + model.name)
                             Text("${model.downloadBytes / 1000000} MB · " + context.getString(if (app.modelManager.isModelReady(model)) R.string.model_downloaded else R.string.model_not_downloaded))
-                            if (model.backend == ModelBackend.TRANSCRIBE_CPP) Text(stringResource(R.string.model_native_ternary_description))
+                            if (model == ModelCatalog.REDUX_Q2) Text(stringResource(R.string.model_redux_q2_description))
+                            if (model.backend == ModelBackend.TRANSCRIBE_CPP) {
+                                Text(stringResource(R.string.model_native_ternary_description))
+                                Text(stringResource(R.string.model_redux_tq1_comparison))
+                            }
                         }
                     }
                 }

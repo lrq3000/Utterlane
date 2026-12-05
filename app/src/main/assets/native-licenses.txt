@@ -1,6 +1,6 @@
 CrispASR (generic speech runtime, streaming diarization and shared primitives)
 https://github.com/CrispStrobe/CrispASR
-Revision: 966561aa596cfc653aa0e9885d44117fad9cca35
+Revision: 38c32262b68f17d1cc5da18b86c0f1f89685f62d
 Complete upstream notices are packaged in assets/crispasr/THIRD_PARTY_NOTICES.txt.
 
 MIT License
@@ -98,3 +98,10 @@ Revision: 87cbc354ce32bc9fe144b5b7bcdd9c68538907a9
 Conversion by Nairod785 from Moondream Parakeet Redux, derived from NVIDIA
 Parakeet v3. CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
 The encoder remains ternary; only the dense parameters use Q8_0 quantization.
+
+Compact Redux Q2_0 model (downloaded separately):
+https://huggingface.co/cstr/parakeet-redux-GGUF/tree/da543757
+Source: Moondream Parakeet Redux, derived from NVIDIA Parakeet v3.
+https://huggingface.co/moondream/parakeet-redux/tree/2bf128600aac4b16946f7ed8372e56117fe5e23b
+CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+Converted by the CrispASR project with its PR 624 converter; ternary encoder codes and FP16 scales were repacked into standard ggml Q2_0 blocks.

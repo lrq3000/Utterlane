@@ -328,6 +328,8 @@
     <string name="model_delete_confirm_message">Delete the downloaded weights for %1$s? You will need to download or import them again to use this model.</string>
     <string name="model_delete_selection_changed">The selected model changed. Please confirm deletion again.</string>
     <string name="model_native_ternary_description">159.1 MB download · Native ternary kernels prioritize lower RAM over speed. Total RAM also includes inference buffers.</string>
+    <string name="model_redux_q2_description">Default compact Redux · CrispASR · Uses more RAM than TQ1 in the comparison test. Actual RAM use and speed vary by device.</string>
+    <string name="model_redux_tq1_comparison">TQ1 is likely to be as fast as or slower than Q2_0; available for compatibility and lower memory use.</string>
     <string name="model_ternary_attribution">Moondream / NVIDIA · CC-BY-4.0 · Nairod785 ternary conversion · transcribe.cpp native runtime</string>
     <string name="model_custom">Custom model…</string>
     <string name="model_custom_primary">Choose the main model file</string>

@@ -55,11 +55,11 @@ restart. Previously configured installations and completed setup open **Record**
 Use its gear to open Settings, then **Run onboarding wizard again** to revisit the introduction or
 try-it pages. Completing a replay returns to Settings.
 
-The model recommendation uses Android-reported total RAM, not free RAM:
+Parakeet Redux Q2_0 is selected on a fresh install. A separate model recommendation uses Android-reported total RAM, not free RAM:
 
 | Total RAM | Suggested model |
 | --- | --- |
-| Up to and including 1 GB | Native ternary Parakeet Redux |
+| Up to and including 1 GB | Parakeet Redux Q2_0 |
 | Above 1 GB, up to and including 2 GB | Parakeet Ultra Q4 |
 | Above 2 GB | Parakeet Ultra Q8 |
 
@@ -241,11 +241,14 @@ works without a network connection.
 | NVIDIA Parakeet v3 | 670 MB |
 | Moondream Parakeet Ultra | 674 MB or 402 MB |
 | Moondream Parakeet Redux | 674 MB or 402 MB |
+| Moondream Parakeet Redux Q2_0 — default compact Redux | 217.2 MB |
 | Moondream Parakeet Redux — compact native ternary | 159.1 MB |
 
 The app needs working memory in addition to storage for the download. Speed and
 accuracy depend on your device and model. For formats, backends, and measurements,
 see the [technical model guide](development.md#recognition-backends-and-models).
+
+TQ1 remains selectable and typically uses less memory than Q2_0. It is likely to be as fast as or slower than Q2_0 on native ARM, depending on the device and workload. If you already chose TQ1, the update keeps your selection; switching between installed models does not remove either model or change your saved recordings and transcripts.
 
 ### Recognition languages
 

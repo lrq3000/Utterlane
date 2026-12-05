@@ -4,12 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ModelCatalogTest {
-    @Test fun defaultAndUnknownSelectionUseUltraQ8() {
-        assertEquals("parakeet-ultra-q8_0", ModelCatalog.DEFAULT.id)
+    @Test fun defaultAndUnknownSelectionUseCompactReduxQ2() {
+        assertEquals("parakeet-redux-q2_0", ModelCatalog.DEFAULT.id)
         assertEquals(ModelBackend.CRISP, ModelCatalog.DEFAULT.backend)
         assertEquals(ModelCatalog.DEFAULT, ModelCatalog.find(null))
         assertEquals(ModelCatalog.DEFAULT, ModelCatalog.find("unknown"))
-        assertEquals(6, ModelCatalog.models.size)
+        assertEquals(7, ModelCatalog.models.size)
     }
     @Test fun explicitSelectionsStillResolveToTheirOwnModels() {
         for (model in ModelCatalog.models) {
@@ -19,13 +19,13 @@ class ModelCatalogTest {
     }
     @Test fun storagePathsStayStableWhenTheDefaultChanges() {
         assertEquals("parakeet-v3", ModelCatalog.find("parakeet-v3").relativeDirectory)
-        assertEquals("models/parakeet-ultra-q8_0", ModelCatalog.DEFAULT.relativeDirectory)
+        assertEquals("models/parakeet-ultra-q8_0", ModelCatalog.find("parakeet-ultra-q8_0").relativeDirectory)
         for (model in ModelCatalog.models.filter { it.backend == ModelBackend.CRISP }) {
             assertEquals("models/${model.id}", model.relativeDirectory)
         }
     }
     @Test fun alternativesHavePinnedArtifactsAndTruthfulSizes() {
-        val alternatives = ModelCatalog.models.filter { it.backend == ModelBackend.CRISP }
+        val alternatives = ModelCatalog.models.filter { it.backend == ModelBackend.CRISP && it.id != "parakeet-redux-q2_0" }
         assertEquals(4, alternatives.size)
         for (model in alternatives) {
             assertEquals(1, model.artifacts.size)
@@ -46,8 +46,19 @@ class ModelCatalogTest {
         assertEquals("74f43ba852479e86e29df92cdbc89aa8215c7e8070f711be424ff466415b6184", file.sha256)
         assertTrue(file.url.contains("/87cbc354ce32bc9fe144b5b7bcdd9c68538907a9/"))
         assertTrue(file.url.endsWith("parakeet-redux-0.6b-TQ1_Q8_0.gguf"))
-        assertEquals(4, ModelCatalog.models.count { it.backend == ModelBackend.CRISP })
+        assertEquals(5, ModelCatalog.models.count { it.backend == ModelBackend.CRISP })
         assertEquals(ModelBackend.SHERPA, ModelCatalog.PARAKEET_V3.backend)
+    }
+    @Test fun reduxQ2HasAnIndependentVerifiedDownloadIdentity() {
+        val q2 = ModelCatalog.find("parakeet-redux-q2_0")
+        val tq1 = ModelCatalog.find("parakeet-redux-tq1-q8-native")
+        assertEquals("models/parakeet-redux-q2_0", q2.relativeDirectory)
+        assertNotEquals(tq1.relativeDirectory, q2.relativeDirectory)
+        val file = q2.artifacts.single()
+        assertEquals("model.gguf", file.localName)
+        assertEquals(217248256L, q2.downloadBytes)
+        assertEquals("227c2a59d5bb7f543edfe40fda44b380c8e7100f2409468029be99fc9b0caaf9", file.sha256)
+        assertTrue(file.url.matches(Regex("https://huggingface.co/cstr/parakeet-redux-GGUF/resolve/[a-f0-9]{8,40}/parakeet-redux-q2_0\\.gguf")))
     }
     @Test fun artifactVerifierRejectsTruncatedAndWrongContent() {
         val directory = java.nio.file.Files.createTempDirectory("model-integrity").toFile()

@@ -4,7 +4,7 @@ import android.net.Uri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
-enum class ModelExplanation { ULTRA_Q8, ULTRA_Q4, REDUX, ORIGINAL, CURRENT }
+enum class ModelExplanation { ULTRA_Q8, ULTRA_Q4, REDUX, REDUX_TQ1, ORIGINAL, CURRENT }
 data class OnboardingModel(
     val id: String, val name: String, val bytes: Long,
     val explanation: ModelExplanation, val tier: ModelTier? = null
