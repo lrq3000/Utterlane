@@ -85,6 +85,18 @@ rm fdroiddata/unsigned/io.github.lrq3000.utterlane_3.apk
 rm fdroiddata/unsigned/io.github.lrq3000.utterlane_3_src.tar.gz
 ```
 
+### Worktree and Build Artifact Hygiene
+
+Disk growth in this repository comes mainly from per-worktree build state and agent QA scratch, not from Git history. The 2026-12 cleanup removed about 32 GB of generated build state and QA scratch, and the 53 worktrees themselves fell to 0.64 GB after their outputs were removed. Treat `app/build`, `app/.cxx`, `.native-cache`, `transcribe-native/.cxx`, and duplicate `app/libs` AARs as disposable generated state, not as authored work.
+
+- **After merging or retiring a feature worktree:** remove `app/build`, `app/.cxx`, `.native-cache`, `transcribe-native/.cxx`, and the worktree's copied `app/libs/sherpa-onnx-*.aar`. Optionally remove `.gradle`, `.kotlin`, `build`, and `transcribe-native/build` after verifying they contain only generated output.
+- **Before deleting anything:** run `git status --porcelain --ignored` in the worktree and inspect ignored paths. Keep untracked or ignored files that contain authored work, test evidence, or inputs needed for regeneration. Never use `git worktree remove --force`; remove a branch only under a separate pruning review.
+- **Never clean shared inputs:** `~/.gradle/caches`, `$ANDROID_HOME` (the Android SDK), the root `app/libs/sherpa-onnx-*.aar`, and any root `.native-cache` still used by other worktrees. These are shared, not per-worktree output.
+- **Agent QA lanes:** do not copy the Android SDK or Gradle cache into each lane. Point `ANDROID_HOME` and `GRADLE_USER_HOME` at the shared installed locations, and keep disposable outputs inside the lane root so the whole lane can be removed after the batch.
+- **Measure before and after:** on Windows use `Get-ChildItem <path> -Recurse -File | Measure-Object Length -Sum`; on Linux use `du -sh <path>`. Report the exact paths removed and the change in free space; do not count Git history or shared caches as reclaimed.
+
+For a full retention review, follow the `build-and-test-artifact-hygiene` skill and its three-pass check.
+
 ### Gradle Daemon Issues
 Stale Gradle daemons and corrupt cache cause `For input string: ""` errors. Clean before F-Droid builds:
 ```bash
