@@ -57,7 +57,7 @@
     <string name="onboarding_recommended">Recommended for this phone</string>
     <string name="onboarding_model_q8">Our default for phones with more memory. A larger download, with less quantization.</string>
     <string name="onboarding_model_q4">Ultra in a smaller package. Lower precision in exchange for a lighter model.</string>
-    <string name="onboarding_model_redux">Native ternary model for limited memory. Prioritizes size; speed and accuracy can vary.</string>
+    <string name="onboarding_model_redux">Default compact Redux model. Runs through CrispASR; speed and memory use vary by device.</string>
     <string name="onboarding_model_original">Original NVIDIA model with the ONNX engine. A familiar baseline, with a larger footprint.</string>
     <string name="onboarding_model_current">Your current model. Keep using it, or select one of the featured options.</string>
     <string name="onboarding_download_size">%1$d MB download</string>

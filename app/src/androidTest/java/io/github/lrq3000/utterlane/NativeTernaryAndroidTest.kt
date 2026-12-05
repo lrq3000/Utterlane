@@ -75,7 +75,7 @@ class NativeTernaryAndroidTest {
         val previous = app.modelManager.selected.value
         val pcm = spokenPcm()
         try {
-            for (model in listOf(ModelCatalog.DEFAULT, ModelCatalog.REDUX_TERNARY, ModelCatalog.PARAKEET_V3)) {
+            for (model in listOf(ModelCatalog.ULTRA_Q8, ModelCatalog.REDUX_TERNARY, ModelCatalog.PARAKEET_V3)) {
                 app.recognizerManager.forceUnload()
                 app.recognizerManager.selectModel(model)
                 val directory = app.modelManager.directory(model).apply { mkdirs() }

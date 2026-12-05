@@ -57,11 +57,10 @@ class AppOnboardingServices(private val app: UtterlaneApp) : OnboardingServices 
     private val permissions = MutableStateFlow(OnboardingPermissions())
     private val definitions = ModelCatalog.models.associateBy { it.id }
     private val featured = listOfNotNull(
-        // A future app default need not be Ultra; named cards use stable catalog
-        // identities, while an unfeatured current model gets its own generic card.
-        definitions["parakeet-ultra-q8_0"]?.let { option(it, "Parakeet Ultra Q8", ModelExplanation.ULTRA_Q8, ModelTier.FULL) },
+        option(ModelCatalog.REDUX_Q2, "Parakeet Redux Q2_0", ModelExplanation.REDUX, ModelTier.COMPACT),
+        option(ModelCatalog.REDUX_TERNARY, "Parakeet Redux TQ1", ModelExplanation.REDUX_TQ1),
+        option(ModelCatalog.ULTRA_Q8, "Parakeet Ultra Q8", ModelExplanation.ULTRA_Q8, ModelTier.FULL),
         definitions["parakeet-ultra-q4_k"]?.let { option(it, "Parakeet Ultra Q4", ModelExplanation.ULTRA_Q4, ModelTier.BALANCED) },
-        definitions[ModelCatalog.REDUX_TERNARY.id]?.let { option(it, "Parakeet Redux", ModelExplanation.REDUX, ModelTier.COMPACT) },
         definitions[ModelCatalog.PARAKEET_V3.id]?.let { option(it, "Parakeet v3", ModelExplanation.ORIGINAL) }
     )
     private val featuredIds = featured.map { it.id }.toSet()

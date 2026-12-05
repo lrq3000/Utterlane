@@ -8,8 +8,9 @@ import pathlib
 import subprocess
 from native_stream_options import adapt_header, adapt_source
 
-CRISP_REVISION = "966561aa596cfc653aa0e9885d44117fad9cca35"
-GGML_REVISION = "2f5a80d258c46e6ac8eee95f1328c0f58376d7ee"
+# PR 624's standard Q2_0 conversion and pinned Redux default, followed by its ggml and c2pa-audio gitlinks.
+CRISP_PINS = pathlib.Path(__file__).with_name("crispasr-revisions.txt")
+CRISP_REVISION, GGML_REVISION, C2PA_AUDIO_REVISION = CRISP_PINS.read_text(encoding="ascii").splitlines()
 TRANSCRIBE_REVISION = "ba949120d60f29daaaa13eec65b9c28c2c2112a6"
 
 
@@ -41,30 +42,47 @@ class NativeSources:
         self.source.parent.mkdir(parents=True, exist_ok=True)
         if not self.source.exists():
             subprocess.run(["git", "clone", "--quiet", "--depth", "1", "https://github.com/CrispStrobe/CrispASR.git", str(self.source)], check=True)
-        dirty = self.git("status", "--porcelain", "--untracked-files=no")
+        # Inspect the parent and ggml separately. A clean checkout at the old ggml pin is not a local edit.
+        if self.git("diff", "--cached", "--name-only", "--ignore-submodules=none"):
+            raise RuntimeError("Native source checkout has staged changes; refusing to overwrite it")
+        dirty = self.git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all")
+        changing_pin = self.git("rev-parse", "HEAD") != CRISP_REVISION
         if dirty:
             known = self.adaptations()
             previous = self.adaptations(failure_state=False)
-            changed = self.git("diff", "--name-only", "HEAD").splitlines()
+            changed = self.git("diff", "--name-only", "--ignore-submodules=all", "HEAD").splitlines()
             # Permit only the exact earlier application-generated adaptation to
             # upgrade. Unrelated local native edits are still never overwritten.
-            if not changed or any(name not in known or (self.source / name).read_text(encoding="utf-8").strip() not in (known[name], previous[name]) for name in changed):
+            if not changed or any(name not in known or not (self.source / name).is_file()
+                    or (self.source / name).read_text(encoding="utf-8").strip() not in (known[name], previous[name]) for name in changed):
                 raise RuntimeError("Native source checkout has changes; refusing to overwrite it")
-        if self.git("rev-parse", "HEAD") != CRISP_REVISION:
-            self.git("fetch", "--quiet", "--depth", "1", "origin", CRISP_REVISION)
-            self.git("checkout", "--quiet", CRISP_REVISION)
-        if not (self.source / "ggml" / "CMakeLists.txt").exists():
-            self.git("submodule", "update", "--init", "--depth", "1", "ggml")
-        actual = subprocess.check_output(["git", "-C", str(self.source / "ggml"), "rev-parse", "HEAD"], text=True).strip()
-        if actual != GGML_REVISION:
-            raise RuntimeError(f"ggml revision mismatch: {actual}")
+            if changing_pin:
+                # The new upstream versions may touch the same generated lines.
+                self.git("restore", "--", *changed)
+        if changing_pin:
+            if subprocess.run(["git", "-C", str(self.source), "cat-file", "-e", f"{CRISP_REVISION}^{{commit}}"]).returncode:
+                self.git("fetch", "--quiet", "--depth", "1", "origin", CRISP_REVISION)
+            self.git("checkout", "--quiet", "--detach", CRISP_REVISION)
+        # CrispASR's generic library includes a SHA-256 header from c2pa-audio even when Android excludes the signer.
+        for module, expected in (("ggml", GGML_REVISION), ("third_party/c2pa-audio", C2PA_AUDIO_REVISION)):
+            if (self.source / module / ".git").exists() and self.git("-C", module, "status", "--porcelain"):
+                raise RuntimeError(f"Native {module} source checkout has changes; refusing to overwrite it")
+            self.git("submodule", "update", "--init", "--checkout", "--depth", "1", module)
+            actual = self.git("-C", module, "rev-parse", "HEAD")
+            if actual != expected:
+                raise RuntimeError(f"{module} revision mismatch: {actual}")
         # Upstream's library CMake refers to the embedding app root for bundled
         # llama, WebRTC and codec sources. PROJECT_SOURCE_DIR is CrispASR's root.
         for name, adapted in self.adaptations().items():
             path = self.source / name
             if path.read_text(encoding="utf-8").strip() != adapted:
                 path.write_text(adapted + "\n", encoding="utf-8")
-        print(f"Native sources ready: CrispASR {CRISP_REVISION[:12]}, ggml {actual[:12]}")
+        # CMake can verify source preparation even when a distribution scanner strips Git metadata.
+        prepared = self.source / ".utterlane-revisions"
+        pins = CRISP_PINS.read_bytes()
+        if not prepared.is_file() or prepared.read_bytes() != pins:
+            prepared.write_bytes(pins)
+        print(f"Native sources ready: CrispASR {CRISP_REVISION[:12]}, ggml {GGML_REVISION[:12]}, c2pa-audio {C2PA_AUDIO_REVISION[:12]}")
 
 
 class TranscribeSources:

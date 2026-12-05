@@ -17,7 +17,10 @@ class FdroidSources:
         # only the unused example subtrees responsible for scanner findings.
         "crispasr": ("bindings", "examples/addon.node", "examples/crispasr.android.java",
                      "examples/wasm-tts", "examples/wchess", "crispasr", "crispasr-sys",
-                     "flutter", "models", "samples", "tests", "tools"),
+                      "flutter", "models", "samples", "tests", "tools",
+                      # Keep the header-only SHA-256 used by the embedded build, without web packages and multimedia test assets.
+                      "third_party/c2pa-audio/bindings", "third_party/c2pa-audio/demo",
+                      "third_party/c2pa-audio/js", "third_party/c2pa-audio/test"),
         "sherpa-onnx": (".github", "android", "dart-api-examples", "flutter", "flutter-examples",
                         "nodejs-addon-examples", "nodejs-examples", "scripts/node-addon-api", "scripts/nodejs", "mfc-examples"),
     }

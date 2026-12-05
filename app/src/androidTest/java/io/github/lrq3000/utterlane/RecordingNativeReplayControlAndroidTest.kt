@@ -42,14 +42,14 @@ class RecordingNativeReplayControlAndroidTest {
         assertEquals(supplied, options.toMap())
         app.modelManager.initializeSelection()
         val previous = app.modelManager.selected.value
-        app.recognizerManager.selectModel(ModelCatalog.DEFAULT)
+        app.recognizerManager.selectModel(ModelCatalog.ULTRA_Q8)
         val pcm = File(directory, "control-source.wav")
         val windows = mutableListOf<AudioWindow>()
         val metadata = JSONArray()
         val replies = JSONArray()
-        val report = JSONObject().put("options", map).put("model", ModelCatalog.DEFAULT.id)
+        val report = JSONObject().put("options", map).put("model", ModelCatalog.ULTRA_Q8.id)
             .put("timing_measured", false).put("window_metadata", metadata).put("replies", replies)
-        val worker = WorkerRecognitionBackend(app, ModelCatalog.DEFAULT)
+        val worker = WorkerRecognitionBackend(app, ModelCatalog.ULTRA_Q8)
         fun noArchival() {
             val status = app.archival.state.value
             // Cancelled-job cleanup descriptors may remain durable. They are not

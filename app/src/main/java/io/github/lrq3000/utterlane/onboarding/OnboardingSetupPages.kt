@@ -45,6 +45,7 @@ internal fun ModelChoicePage(page: OnboardingPage, state: OnboardingUiState, act
                         ModelExplanation.ULTRA_Q8 -> R.string.onboarding_model_q8
                         ModelExplanation.ULTRA_Q4 -> R.string.onboarding_model_q4
                         ModelExplanation.REDUX -> R.string.onboarding_model_redux
+                        ModelExplanation.REDUX_TQ1 -> R.string.model_redux_tq1_comparison
                         ModelExplanation.ORIGINAL -> R.string.onboarding_model_original
                         ModelExplanation.CURRENT -> R.string.onboarding_model_current
                     }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

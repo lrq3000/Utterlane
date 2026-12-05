@@ -55,7 +55,7 @@ class HomeRecognitionAndroidTest {
         var textId: String? = null
         var observer: Job? = null
         try {
-            app.recognizerManager.selectModel(ModelCatalog.DEFAULT)
+            app.recognizerManager.selectModel(ModelCatalog.ULTRA_Q8)
             assertTrue("Seed the verified Ultra Q8 model before this acceptance test", app.modelManager.ensureVerified())
             onboarding.complete()
             settings.setAudioHistoryEnabled(false)

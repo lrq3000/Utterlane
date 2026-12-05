@@ -11,9 +11,11 @@ class FdroidSourcesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             sources = root / ".native-cache/crispasr"
-            required = ("examples/CMakeLists.txt", "examples/common.cpp", "examples/talk-llama/llama.cpp")
+            required = ("examples/CMakeLists.txt", "examples/common.cpp", "examples/talk-llama/llama.cpp",
+                        "third_party/c2pa-audio/src/sha256.h", "third_party/c2pa-audio/LICENSE")
             unused = ("examples/addon.node/package.json", "examples/crispasr.android.java/build.gradle",
-                      "examples/wasm-tts/package.json", "examples/wchess/wchess.wasm/chessboardjs-1.0.0/js/chessboard-1.0.0/package.json")
+                      "examples/wasm-tts/package.json", "examples/wchess/wchess.wasm/chessboardjs-1.0.0/js/chessboard-1.0.0/package.json",
+                      "third_party/c2pa-audio/js/package.json", "third_party/c2pa-audio/test/assets/sample.mp3")
             for name in required + unused:
                 path = sources / name
                 path.parent.mkdir(parents=True, exist_ok=True)

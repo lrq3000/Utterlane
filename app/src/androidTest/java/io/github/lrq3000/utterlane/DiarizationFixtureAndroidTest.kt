@@ -41,7 +41,7 @@ class DiarizationFixtureAndroidTest {
         }
         try {
             app.recognizerManager.forceUnload()
-            app.recognizerManager.selectModel(ModelCatalog.DEFAULT)
+            app.recognizerManager.selectModel(ModelCatalog.ULTRA_Q8)
             val weights = File(app.modelManager.directory().apply { mkdirs() }, "model.gguf")
             if (!weights.exists()) File("/sdcard/Download/parakeet-qa/parakeet-ultra-q8_0.gguf").copyTo(weights)
             val speakerWeights = File(app.diarizationModels.directory().apply { mkdirs() }, "model.gguf")

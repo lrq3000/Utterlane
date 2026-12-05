@@ -3,9 +3,19 @@ project(utterlane_crisp LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-set(CRISP_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../../../../.native-cache/crispasr")
-if(NOT EXISTS "${CRISP_SOURCE}/src/parakeet.cpp")
-    message(FATAL_ERROR "Run python tools/prepare_native.py before building")
+set(UTTERLANE_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../..")
+set(CRISP_SOURCE "${UTTERLANE_ROOT}/.native-cache/crispasr")
+set(CRISP_PINS "${UTTERLANE_ROOT}/tools/crispasr-revisions.txt")
+set(CRISP_PREPARED "${CRISP_SOURCE}/.utterlane-revisions")
+if(NOT EXISTS "${CRISP_SOURCE}/src/parakeet.cpp" OR NOT EXISTS "${CRISP_PREPARED}")
+    message(FATAL_ERROR "CrispASR sources are unprepared. Run python tools/prepare_native.py before building")
+endif()
+# A stale prepared checkout must not build an APK claiming the new runtime's identity.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CRISP_PINS}" "${CRISP_PREPARED}")
+file(SHA256 "${CRISP_PINS}" CRISP_EXPECTED_SHA)
+file(SHA256 "${CRISP_PREPARED}" CRISP_PREPARED_SHA)
+if(NOT CRISP_EXPECTED_SHA STREQUAL CRISP_PREPARED_SHA)
+    message(FATAL_ERROR "CrispASR source pins changed. Run python tools/prepare_native.py before building")
 endif()
 
 # The generic session API owns model dispatch. Android still owns audio I/O and

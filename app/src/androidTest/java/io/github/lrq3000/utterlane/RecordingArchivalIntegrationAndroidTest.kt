@@ -217,7 +217,7 @@ class RecordingArchivalIntegrationAndroidTest {
             InstrumentationRegistry.getArguments().getString("recordingFixture") == "true")
         assertEquals("Keep the .dhome identity model-free", "io.github.lrq3000.utterlane", app.packageName)
         configured {
-            app.recognizerManager.selectModel(ModelCatalog.DEFAULT)
+            app.recognizerManager.selectModel(ModelCatalog.ULTRA_Q8)
             val weights = File(app.modelManager.directory().apply { mkdirs() }, "model.gguf")
             if (!weights.exists()) File(evidence, "model.gguf").copyTo(weights)
             assertTrue("ModelManager must checksum-verify catalog weights", app.modelManager.ensureVerified())
@@ -227,7 +227,7 @@ class RecordingArchivalIntegrationAndroidTest {
                 val sourceSamples = (pcm.length() - 44) / 2
                 val on = pairedRun(pcm, true)
                 val off = pairedRun(pcm, false)
-                val pair = JSONObject().put("model", ModelCatalog.DEFAULT.id)
+                val pair = JSONObject().put("model", ModelCatalog.ULTRA_Q8.id)
                     .put("order", "ON then OFF")
                     .put("source_samples", sourceSamples).put("options", JSONObject(RuntimeOptions().toMap()))
                     .put("off", off).put("on", on)
@@ -311,7 +311,7 @@ class RecordingArchivalIntegrationAndroidTest {
         // Give both arms identical native history: a fresh production worker and
         // its normal one-second silence warmup, all outside the measured interval.
         // Reusing the OFF worker for ON would additionally warm it on this speech.
-        app.recognizerManager.selectModel(ModelCatalog.DEFAULT)
+        app.recognizerManager.selectModel(ModelCatalog.ULTRA_Q8)
         val nativeWindows = JSONArray()
         val manager = RecognizerManager(app, app.modelManager, backendFactory = { model, _ ->
             val worker = WorkerRecognitionBackend(app, model)

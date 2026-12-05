@@ -232,8 +232,9 @@ the model. See [user-facing memory settings](user-guide.md#model-memory).
 | Model | Runtime | Approximate model download |
 | --- | --- | --- |
 | NVIDIA Parakeet TDT v3 | sherpa-onnx / ONNX INT8 | 670 MB |
-| Moondream Parakeet Ultra — Q8_0 is the catalog default; onboarding recommends by RAM | CrispASR / GGUF Q8_0 or Q4_K | 674 MB or 402 MB |
+| Moondream Parakeet Ultra | CrispASR / GGUF Q8_0 or Q4_K | 674 MB or 402 MB |
 | Moondream Parakeet Redux | CrispASR / GGUF Q8_0 or Q4_K | 674 MB or 402 MB |
+| Moondream Parakeet Redux — default for new installs | CrispASR / GGUF Q2_0 | **217.2 MB** |
 | Moondream Parakeet Redux — compact native ternary | transcribe.cpp / TQ1_Q8_0 | **159.1 MB** |
 
 The CrispASR Redux GGUF conversions are not the original 178 MB Photon packing,
@@ -250,6 +251,16 @@ CPU layout. Its download is pinned and verified; it has separate storage and
 does not replace the existing Redux options. Total process RAM is greater than
 the download size because decoding, activations and application state also use
 memory. See [native ternary QA](qa/redux-native-ternary.md) for measurements.
+
+### Standard Q2_0 Redux
+
+The Q2_0 model on CrispASR reuses standard ggml blocks. [CrispASR PR 624](https://github.com/CrispStrobe/CrispASR/pull/624) repacks the existing ternary encoder codes and FP16 scales; Android pins `38c32262b68f17d1cc5da18b86c0f1f89685f62d`, containing both PR commits and the default-download update. `tools/prepare_native.py` checks the ggml gitlink `7c0a9284329b168cf29642b5c6b4b47abf6094b2` and c2pa-audio `e40329b83f16f67bb5ddc7bb13ae18de0a9376fc`; the latter supplies a compile-time SHA-256 header with the signer still off. Android builds CrispASR from these sources; the existing sherpa AAR and its cache are separate.
+
+The published [GGUF](https://huggingface.co/cstr/parakeet-redux-GGUF/resolve/da543757/parakeet-redux-q2_0.gguf) is 217,248,256 bytes with SHA-256 `227c2a59d5bb7f543edfe40fda44b380c8e7100f2409468029be99fc9b0caaf9` and 264 Q2_0 tensors (169,869,312 bytes). Utterlane checks the size and digest before publishing the local model. The short commit `da543757` resolved during download; the full Hugging Face revision was not independently verified. Source: [Moondream Parakeet Redux at `2bf128600aac4b16946f7ed8372e56117fe5e23b`](https://huggingface.co/moondream/parakeet-redux/tree/2bf128600aac4b16946f7ed8372e56117fe5e23b), derived from NVIDIA Parakeet v3, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/); converted with the PR 624 converter.
+
+Historical native-ARM results from the Redux comparison (Huawei P40 Pro Plus, Android 10, four ASR threads, 11-second JFK clip): fresh-process Q2_0 run medians were 5,044 and 5,282 ms; TQ1 medians were 5,756 and 5,769 ms. Q2_0 used about 130–170 MB more process PSS in those runs and adds about 58 MB to the download. In the same benchmark process, Q2_0 after TQ1 had a median of 8,213 ms versus 5,730 ms for TQ1 first. That difference exposes a switch-order effect; it does not isolate a codec-speed difference or prove an allocator cause. App-level switch latency on native ARM remains unverified. LDPlayer ARM translation is valid for functional checks only.
+
+**Maintenance:** TQ1 and its transcribe.cpp backend remain supported. The default Q2_0 path needs neither the custom `TQ1_G128` ggml patch nor a second engine; the app retains both while it offers TQ1. Consider removing TQ1/transcribe.cpp only if maintaining the patch or second engine becomes disproportionately costly. The replacement path is Q2_0 on CrispASR, with explicit disclosure and a data-safe migration. This release retains saved selections, both download directories, and existing recordings and transcripts. An older install that implicitly used an already-installed Ultra Q8_0 can continue offline without a new download.
 
 ### Custom models
 
