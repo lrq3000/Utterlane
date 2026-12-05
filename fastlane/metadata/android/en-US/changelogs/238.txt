@@ -1,0 +1,1 @@
+Added Moondream Parakeet Redux Q2_0, the 217 MB default for new installs. Compact Redux TQ1 and other existing models remain available. Your model selection, recordings, and transcripts are kept.

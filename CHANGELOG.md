@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.5.0] - 2026-12-05
+
+### Added
+- Moondream Parakeet Redux Q2_0 is available as a verified 217 MB download and is selected on fresh installs.
+
+### Changed
+- Updated the offline CrispASR engine. Compact Redux TQ1 remains available, and existing model selections and user history are preserved.
+
 ## [2.4.2] - 2026-11-28
 
 ### Changed
