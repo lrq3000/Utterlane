@@ -57,6 +57,16 @@ class ReduxCoexistenceAndroidTest {
     }
 
     @Test fun switchModelsThroughTheAppWorker(): Unit = runBlocking {
+        switchModels(RuntimeOptions(asrThreads = 4))
+    }
+
+    @Test fun switchModelsWithoutACutInTheJfkClip(): Unit = runBlocking {
+        // Keep the entire fixture in one window to distinguish native decoding from word ownership at a window boundary.
+        switchModels(RuntimeOptions(asrThreads = 4, asrWindowSeconds = 12.0, asrMinSeconds = 12.0,
+            asrLeftContextSeconds = 0.0, asrRightContextSeconds = 0.0))
+    }
+
+    private suspend fun switchModels(options: RuntimeOptions) {
         val pcm = jfk()
         val manager = app.modelManager
         manager.initializeSelection()
@@ -71,7 +81,7 @@ class ReduxCoexistenceAndroidTest {
                 val started = SystemClock.elapsedRealtime()
                 app.recognizerManager.selectModel(model)
                 assertEquals(id, manager.selected.value.id)
-                val session = app.recognizerManager.createSession(RuntimeOptions(asrThreads = 4))
+                val session = app.recognizerManager.createSession(options)
                 try {
                     session.accept(pcm)
                     session.finish()
