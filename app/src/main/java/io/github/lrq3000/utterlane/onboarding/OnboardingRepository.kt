@@ -1,6 +1,7 @@
 package io.github.lrq3000.utterlane.onboarding
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -12,8 +13,9 @@ import kotlinx.coroutines.flow.map
 private val Context.onboardingStore by preferencesDataStore("onboarding")
 
 /** Wizard bookkeeping lives separately from the app's durable feature settings. */
-class OnboardingRepository(context: Context) {
-    private val store = context.applicationContext.onboardingStore
+class OnboardingRepository internal constructor(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.applicationContext.onboardingStore)
+
     private object Keys {
         val initialized = booleanPreferencesKey("initialized")
         val completed = booleanPreferencesKey("completed")

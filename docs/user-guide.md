@@ -55,15 +55,15 @@ restart. Previously configured installations and completed setup open **Record**
 Use its gear to open Settings, then **Run onboarding wizard again** to revisit the introduction or
 try-it pages. Completing a replay returns to Settings.
 
-Parakeet Redux Q2_0 is selected on a fresh install. A separate model recommendation uses Android-reported total RAM, not free RAM:
+On a fresh install, setup preselects a model using Android-reported total RAM. If Android does not report usable RAM information, setup defaults to Parakeet Ultra Q8. Reopening an unfinished setup preserves your saved choice, and replaying the guide starts with your current model.
 
-| Total RAM | Suggested model |
+| Total RAM | Preselected model |
 | --- | --- |
-| Up to and including 1 GB | Parakeet Redux Q2_0 |
-| Above 1 GB, up to and including 2 GB | Parakeet Ultra Q4 |
-| Above 2 GB | Parakeet Ultra Q8 |
+| Up to and including 1 GiB | Parakeet Redux Q2_0 |
+| Above 1 GiB, up to and including 2 GiB | Parakeet Ultra Q4 |
+| Above 2 GiB | Parakeet Ultra Q8 |
 
-The thresholds use binary gigabytes. You can choose any featured model, including
+You can choose any featured model, including
 the original Parakeet v3. A recommendation does not guarantee memory availability.
 **Next/Download** installs the selected speech model; progress, retry and cancellation are shown on a separate page. When the page says **Download complete**, tap **Continue** to proceed. **Import from folder** supports offline setup.
 

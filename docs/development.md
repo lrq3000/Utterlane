@@ -234,7 +234,7 @@ the model. See [user-facing memory settings](user-guide.md#model-memory).
 | NVIDIA Parakeet TDT v3 | sherpa-onnx / ONNX INT8 | 670 MB |
 | Moondream Parakeet Ultra | CrispASR / GGUF Q8_0 or Q4_K | 674 MB or 402 MB |
 | Moondream Parakeet Redux | CrispASR / GGUF Q8_0 or Q4_K | 674 MB or 402 MB |
-| Moondream Parakeet Redux — default for new installs | CrispASR / GGUF Q2_0 | **217.2 MB** |
+| Moondream Parakeet Redux — onboarding default up to 1 GiB RAM | CrispASR / GGUF Q2_0 | **217.2 MB** |
 | Moondream Parakeet Redux — compact native ternary | transcribe.cpp / TQ1_Q8_0 | **159.1 MB** |
 
 The CrispASR Redux GGUF conversions are not the original 178 MB Photon packing,
@@ -262,7 +262,7 @@ Historical native-ARM results from the Redux comparison (Huawei P40 Pro Plus, An
 
 On LDPlayer (Android 9, API 28), the 11-second JFK clip transcribed fully on Q2_0, TQ1 and Redux Q4_K with the normal worker pipeline. Ultra Q8_0 and Q2_0 also transcribed the full clip when the test kept it in one window; normal windowing omitted the final “country” on the observed Ultra run. The one-window test isolates the effect of chunking; it does not establish whether the normal-window result differs from the previous engine. The emulator's certificate trust failed before the in-app download received any data, so inference ran with independently SHA-256-verified weights.
 
-**Maintenance:** TQ1 and its transcribe.cpp backend remain supported. The default Q2_0 path needs neither the custom `TQ1_G128` ggml patch nor a second engine; the app retains both while it offers TQ1. Consider removing TQ1/transcribe.cpp only if maintaining the patch or second engine becomes disproportionately costly. The replacement path is Q2_0 on CrispASR, with explicit disclosure and a data-safe migration. This release retains saved selections, both download directories, and existing recordings and transcripts. An older install that implicitly used an already-installed Ultra Q8_0 can continue offline without a new download.
+**Maintenance:** TQ1 and its transcribe.cpp backend remain supported. Q2_0 on CrispASR needs neither the custom `TQ1_G128` ggml patch nor a second engine; the app retains both while it offers TQ1. Consider removing TQ1/transcribe.cpp only if maintaining the patch or second engine becomes disproportionately costly. The replacement path is Q2_0 on CrispASR, with explicit disclosure and a data-safe migration. This release retains saved selections, both download directories, and existing recordings and transcripts. An older install that implicitly used an already-installed Ultra Q8_0 can continue offline without a new download.
 
 ### Custom models
 

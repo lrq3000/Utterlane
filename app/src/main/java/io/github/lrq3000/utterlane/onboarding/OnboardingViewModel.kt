@@ -74,8 +74,14 @@ class OnboardingViewModel(
         runOperation {
             services.initialize()
             val current = device.first { it.initialized }
-            // RAM guidance labels alternatives; starting setup must not override the catalog default or a saved choice.
-            repository.begin(replay, current.selectedModelId, current.preferences.speakers, current.preferences.monitor)
+            val saved = repository.progress.first()
+            val tier = ModelRecommendation.tier(current.ramBytes)
+            // The launcher has already classified this installation. A theme
+            // choice made while this fresh wizard loads must not reclassify it
+            // as an existing user and replace the low-memory recommendation.
+            val default = if (replay || saved.completed)
+                current.selectedModelId else current.models.firstOrNull { it.tier == tier && tier != null }?.id ?: current.selectedModelId
+            repository.begin(replay, default, current.preferences.speakers, current.preferences.monitor)
             interaction.value = interaction.value.copy(ready = true)
         }
     }

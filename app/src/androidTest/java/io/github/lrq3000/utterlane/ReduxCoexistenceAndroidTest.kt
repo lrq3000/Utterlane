@@ -29,8 +29,9 @@ class ReduxCoexistenceAndroidTest {
     private val fixtures get() = File(app.getExternalFilesDir(null), "redux-q2-qa")
     private val q2 get() = ModelCatalog.REDUX_Q2
 
-    @Test fun freshDefaultDownloadsAndVerifiesQ2(): Unit = runBlocking {
+    @Test fun explicitlySelectedQ2DownloadsAndVerifies(): Unit = runBlocking {
         app.modelManager.initializeSelection()
+        app.modelManager.select(q2)
         assertEquals(q2, app.modelManager.selected.value)
         assertFalse("Use a fresh isolated QA install; a seeded model does not exercise the downloader", app.modelManager.directory(q2).exists())
         val started = SystemClock.elapsedRealtime()

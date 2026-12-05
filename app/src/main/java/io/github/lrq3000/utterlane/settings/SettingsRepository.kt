@@ -234,8 +234,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         if (enabled) duration else HistoryRetention.NONE
     }
 
-    internal val storedModelId: Flow<String?> = dataStore.data.map { it[SELECTED_MODEL_KEY] }
-    val selectedModelId: Flow<String> = storedModelId.map { it ?: ModelCatalog.DEFAULT.id }
+    val selectedModelId: Flow<String> = dataStore.data.map { it[SELECTED_MODEL_KEY] ?: ModelCatalog.DEFAULT.id }
     val diarizationEnabled: Flow<Boolean> = dataStore.data.map { it[DIARIZATION_KEY] ?: false }
     val speakerCount: Flow<Int> = dataStore.data.map { (it[SPEAKER_COUNT_KEY] ?: 0).takeIf { n -> n in 0..8 } ?: 0 }
     suspend fun setDiarizationEnabled(enabled: Boolean) { dataStore.edit { it[DIARIZATION_KEY] = enabled } }

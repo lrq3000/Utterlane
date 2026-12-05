@@ -1,6 +1,8 @@
 package io.github.lrq3000.utterlane.asr
 
 import android.app.Application
+import io.github.lrq3000.utterlane.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -31,7 +33,8 @@ class ReduxSelectionTest {
         val modelManager = ModelManager(context)
         val tq1 = ModelCatalog.find("parakeet-redux-tq1-q8-native")
         modelManager.initializeSelection()
-        assertEquals("parakeet-redux-q2_0", modelManager.selected.value.id)
+        assertEquals("parakeet-ultra-q8_0", modelManager.selected.value.id)
+        assertEquals("parakeet-ultra-q8_0", SettingsRepository(context).selectedModelId.first())
         modelManager.select(tq1)
         val reopened = ModelManager(context)
         reopened.initializeSelection()

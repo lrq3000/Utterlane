@@ -99,7 +99,7 @@ class OnboardingControllerAndroidTest {
         assertEquals("/storage/emulated/0/Download/Chosen", services.folder.value)
     }
 
-    @Test fun choosingAppearanceDuringStartupKeepsTheSelectionAndSeparateMemoryRecommendation() = runBlocking {
+    @Test fun choosingAppearanceDuringStartupKeepsTheFreshDeviceRecommendation() = runBlocking {
         instrumentation.runOnMainSync {
             model.initialize(false)
             model.act(OnboardingAction.Appearance("dark"))
@@ -108,7 +108,7 @@ class OnboardingControllerAndroidTest {
         services.initialization.complete(Unit)
         val state = withTimeout(5000) { model.state.first { it.ready && !it.busy } }
         assertEquals("compact", state.recommendedId)
-        assertEquals("full", state.choice?.id)
+        assertEquals("compact", state.choice?.id)
     }
 
     @Test fun initializationCanRetryWithoutLosingAReturnedFolder() = runBlocking {

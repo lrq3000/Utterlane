@@ -120,10 +120,7 @@ class ModelManager(private val context: Context, private val client: OkHttpClien
                 if (fixedModel != null) { initialized = true; checkModelStatus(); return@withLock }
                 _customModels.value = File(context.filesDir, "models").listFiles().orEmpty()
                     .mapNotNull { CustomModelManifest.load(context.filesDir, it.name) }
-                // Older installs could download the old default without persisting an explicit selection. Keep that working offline instead of requiring a new download after upgrade.
-                val id = settings.storedModelId.first() ?: ModelCatalog.ULTRA_Q8.id.takeIf {
-                    !isModelReady(ModelCatalog.DEFAULT) && isModelReady(ModelCatalog.ULTRA_Q8)
-                }
+                val id = settings.selectedModelId.first()
                 _selected.value = CustomModelManifest.load(context.filesDir, id) ?: ModelCatalog.find(id)
                 initialized = true
                 checkModelStatus()

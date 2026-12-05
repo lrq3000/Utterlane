@@ -28,7 +28,7 @@ direction, covering product decisions, architecture, UI/UX, and optimization.
 An Android voice typing app that works **completely offline**. Speak into your phone and text appears in any app - no internet, no cloud, no data leaving your device.
 
 ### Features
-- **Offline speech recognition** - New installs default to Moondream Parakeet Redux Q2_0 (~217 MB) on CrispASR. Compact Redux TQ1 stays supported on transcribe.cpp, and Parakeet v3 stays available via sherpa-onnx. See `docs/development.md#recognition-backends-and-models` for model and build pins.
+- **Offline speech recognition** - Fresh onboarding preselects a CrispASR model based on total RAM: Moondream Parakeet Redux Q2_0 (up to 1 GiB), Ultra Q4 (above 1 GiB through 2 GiB), or Ultra Q8 (above 2 GiB). Ultra Q8 is the fallback. Compact Redux TQ1 stays supported on transcribe.cpp, and Parakeet v3 stays available via sherpa-onnx. See `docs/development.md#recognition-backends-and-models` for model and build pins.
 - **Works in any app** - Uses Android Accessibility to inject text into any focused text field
 - **Two input methods**:
   - Accessibility button (system nav bar) - works system-wide

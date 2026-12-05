@@ -4,8 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ModelCatalogTest {
-    @Test fun defaultAndUnknownSelectionUseCompactReduxQ2() {
-        assertEquals("parakeet-redux-q2_0", ModelCatalog.DEFAULT.id)
+    @Test fun defaultAndUnknownSelectionUseUltraQ8() {
+        assertEquals("parakeet-ultra-q8_0", ModelCatalog.DEFAULT.id)
+        assertSame(ModelCatalog.ULTRA_Q8, ModelCatalog.DEFAULT)
         assertEquals(ModelBackend.CRISP, ModelCatalog.DEFAULT.backend)
         assertEquals(ModelCatalog.DEFAULT, ModelCatalog.find(null))
         assertEquals(ModelCatalog.DEFAULT, ModelCatalog.find("unknown"))
@@ -15,6 +16,7 @@ class ModelCatalogTest {
         for (model in ModelCatalog.models) {
             assertSame(model, ModelCatalog.find(model.id))
         }
+        assertEquals(ModelCatalog.models.size, ModelCatalog.models.map { it.id }.toSet().size)
         assertEquals(ModelBackend.SHERPA, ModelCatalog.find("parakeet-v3").backend)
     }
     @Test fun storagePathsStayStableWhenTheDefaultChanges() {
@@ -52,13 +54,15 @@ class ModelCatalogTest {
     @Test fun reduxQ2HasAnIndependentVerifiedDownloadIdentity() {
         val q2 = ModelCatalog.find("parakeet-redux-q2_0")
         val tq1 = ModelCatalog.find("parakeet-redux-tq1-q8-native")
+        assertSame(ModelCatalog.REDUX_Q2, q2)
+        assertEquals(ModelBackend.CRISP, q2.backend)
         assertEquals("models/parakeet-redux-q2_0", q2.relativeDirectory)
         assertNotEquals(tq1.relativeDirectory, q2.relativeDirectory)
         val file = q2.artifacts.single()
         assertEquals("model.gguf", file.localName)
         assertEquals(217248256L, q2.downloadBytes)
         assertEquals("227c2a59d5bb7f543edfe40fda44b380c8e7100f2409468029be99fc9b0caaf9", file.sha256)
-        assertTrue(file.url.matches(Regex("https://huggingface.co/cstr/parakeet-redux-GGUF/resolve/[a-f0-9]{8,40}/parakeet-redux-q2_0\\.gguf")))
+        assertEquals("https://huggingface.co/cstr/parakeet-redux-GGUF/resolve/da543757/parakeet-redux-q2_0.gguf", file.url)
     }
     @Test fun artifactVerifierRejectsTruncatedAndWrongContent() {
         val directory = java.nio.file.Files.createTempDirectory("model-integrity").toFile()
