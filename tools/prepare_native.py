@@ -8,10 +8,9 @@ import pathlib
 import subprocess
 from native_stream_options import adapt_header, adapt_source
 
-# PR 624's standard Q2_0 conversion and the pinned Redux download default.
-CRISP_REVISION = "38c32262b68f17d1cc5da18b86c0f1f89685f62d"
-GGML_REVISION = "7c0a9284329b168cf29642b5c6b4b47abf6094b2"
-C2PA_AUDIO_REVISION = "e40329b83f16f67bb5ddc7bb13ae18de0a9376fc"
+# PR 624's standard Q2_0 conversion and pinned Redux default, followed by its ggml and c2pa-audio gitlinks.
+CRISP_PINS = pathlib.Path(__file__).with_name("crispasr-revisions.txt")
+CRISP_REVISION, GGML_REVISION, C2PA_AUDIO_REVISION = CRISP_PINS.read_text(encoding="ascii").splitlines()
 TRANSCRIBE_REVISION = "ba949120d60f29daaaa13eec65b9c28c2c2112a6"
 
 
@@ -44,6 +43,8 @@ class NativeSources:
         if not self.source.exists():
             subprocess.run(["git", "clone", "--quiet", "--depth", "1", "https://github.com/CrispStrobe/CrispASR.git", str(self.source)], check=True)
         # Inspect the parent and ggml separately. A clean checkout at the old ggml pin is not a local edit.
+        if self.git("diff", "--cached", "--name-only", "--ignore-submodules=none"):
+            raise RuntimeError("Native source checkout has staged changes; refusing to overwrite it")
         dirty = self.git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all")
         changing_pin = self.git("rev-parse", "HEAD") != CRISP_REVISION
         if dirty:
@@ -52,8 +53,7 @@ class NativeSources:
             changed = self.git("diff", "--name-only", "--ignore-submodules=all", "HEAD").splitlines()
             # Permit only the exact earlier application-generated adaptation to
             # upgrade. Unrelated local native edits are still never overwritten.
-            staged = self.git("diff", "--cached", "--name-only", "--ignore-submodules=all")
-            if staged or not changed or any(name not in known or not (self.source / name).is_file()
+            if not changed or any(name not in known or not (self.source / name).is_file()
                     or (self.source / name).read_text(encoding="utf-8").strip() not in (known[name], previous[name]) for name in changed):
                 raise RuntimeError("Native source checkout has changes; refusing to overwrite it")
             if changing_pin:
@@ -77,6 +77,11 @@ class NativeSources:
             path = self.source / name
             if path.read_text(encoding="utf-8").strip() != adapted:
                 path.write_text(adapted + "\n", encoding="utf-8")
+        # CMake can verify source preparation even when a distribution scanner strips Git metadata.
+        prepared = self.source / ".utterlane-revisions"
+        pins = CRISP_PINS.read_bytes()
+        if not prepared.is_file() or prepared.read_bytes() != pins:
+            prepared.write_bytes(pins)
         print(f"Native sources ready: CrispASR {CRISP_REVISION[:12]}, ggml {GGML_REVISION[:12]}, c2pa-audio {C2PA_AUDIO_REVISION[:12]}")
 
 
