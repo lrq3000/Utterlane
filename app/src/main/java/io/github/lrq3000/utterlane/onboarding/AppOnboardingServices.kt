@@ -74,6 +74,7 @@ class AppOnboardingServices(private val app: UtterlaneApp) : OnboardingServices 
         OnboardingModel(model.id, name, model.downloadBytes, explanation, tier)
 
     override fun observe(scope: CoroutineScope): StateFlow<OnboardingDeviceState> {
+        val recommendedTier = ModelRecommendation.tier(ram)
         val preferences = combine(settings.themeMode, settings.serviceEnabled,
             settings.audioMonitorEnabled, settings.monitoredFolders, settings.diarizationEnabled
         ) { theme, floating, monitor, folders, diarization ->
@@ -84,7 +85,12 @@ class AppOnboardingServices(private val app: UtterlaneApp) : OnboardingServices 
 
         return combine(preferences, speech.selected, speech.downloadState, speakers.downloadState, permissions) {
             prefs, selected, download, speakerDownload, granted ->
-            OnboardingDeviceState(models = if (selected.id in featuredIds) featured else featured + option(selected),
+            val models = if (selected.id in featuredIds) featured else featured + option(selected)
+            val firstIndex = if (recommendedTier == null) models.indexOfFirst { it.id == selected.id }
+                else featured.indexOfFirst { it.tier == recommendedTier }
+            val orderedModels = if (firstIndex > 0) models.toMutableList().apply { add(0, removeAt(firstIndex)) }
+                else models
+            OnboardingDeviceState(models = orderedModels,
                 selectedModelId = selected.id, ramBytes = ram, speakerBytes = DiarizationModel.definition.downloadBytes,
                 preferences = prefs, permissions = granted, speechTransfer = transferState(download),
                 speakerTransfer = transferState(speakerDownload),

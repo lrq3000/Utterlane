@@ -45,6 +45,8 @@ class OnboardingModelSelectionTest {
             repository.update { OnboardingProgress() }
             assertTrue(repository.prepareAutomaticLaunch(existingConfiguration = false))
             val state = initialize(ram)
+            assertEquals("First model at $ram bytes", expectedId, state.device.models.first().id)
+            assertEquals("Recommended model at $ram bytes", expectedId.takeIf { ram > 0 }, state.recommendedId)
             assertEquals("Selected model at $ram bytes", expectedId, state.choice?.id)
             assertEquals("Saved model at $ram bytes", expectedId, repository.progress.first().modelId)
         }
@@ -52,20 +54,31 @@ class OnboardingModelSelectionTest {
 
     @Test fun savedAndCurrentSelectionsTakePrecedenceOverRam() = runBlocking {
         repository.update { OnboardingProgress(initialized = true, modelId = "parakeet-ultra-q4_k") }
-        val resumed = initialize(gib)
-        assertEquals("parakeet-redux-q2_0", resumed.recommendedId)
+        val resumed = initialize(2 * gib + 1)
+        assertEquals("parakeet-ultra-q8_0", resumed.recommendedId)
+        assertEquals("parakeet-ultra-q8_0", resumed.device.models.first().id)
         assertEquals("parakeet-ultra-q4_k", resumed.choice?.id)
 
-        app.modelManager.select(ModelCatalog.REDUX_TERNARY)
+        val selected = ModelCatalog.find("parakeet-redux-q8_0")
+        app.modelManager.select(selected)
         repository.update { OnboardingProgress(initialized = true, completed = true, modelId = "parakeet-ultra-q8_0") }
         val replay = initialize(gib, replay = true)
         assertEquals("parakeet-redux-q2_0", replay.recommendedId)
-        assertEquals("parakeet-redux-tq1-q8-native", replay.choice?.id)
+        assertEquals(selected.id, replay.choice?.id)
 
         repository.update { OnboardingProgress(initialized = true, completed = true) }
         val completed = initialize(gib)
         assertEquals("parakeet-redux-q2_0", completed.recommendedId)
-        assertEquals("parakeet-redux-tq1-q8-native", completed.choice?.id)
+        assertEquals(selected.id, completed.choice?.id)
+
+        val unknownRam = initialize(0, replay = true)
+        assertNull(unknownRam.recommendedId)
+        assertEquals(selected.id, unknownRam.device.selectedModelId)
+        assertEquals(selected.id, unknownRam.choice?.id)
+        assertEquals(listOf(
+            "parakeet-redux-q8_0", "parakeet-redux-q2_0", "parakeet-redux-tq1-q8-native",
+            "parakeet-ultra-q8_0", "parakeet-ultra-q4_k", "parakeet-v3"
+        ), unknownRam.device.models.map { it.id })
     }
 
     private suspend fun initialize(ram: Long, replay: Boolean = false): OnboardingUiState = withContext(Dispatchers.Main) {
