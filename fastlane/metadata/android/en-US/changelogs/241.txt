@@ -1,0 +1,1 @@
+Speaker labels now run alongside transcription instead of after it, so text appears sooner and labels keep updating during recording. Capture continues if labeling is slow.
