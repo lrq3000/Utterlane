@@ -6,6 +6,27 @@ plugins {
 val sherpaOnnxVersion = "1.12.23"
 val aarFile = layout.projectDirectory.file("libs/sherpa-onnx-$sherpaOnnxVersion.aar").asFile
 
+// Match Robolectric 4.17 and the SDKs exercised by @Config (28, 29, 31, 36).
+// Resolve before the test JVM starts so CI's existing Gradle cache also covers these JARs.
+val robolectricSdks = mapOf(
+    28 to "9-robolectric-4913185-2-i7",
+    29 to "10-robolectric-5803371-i7",
+    31 to "12-robolectric-7732740-i7",
+    36 to "16-robolectric-13921718-i7"
+).map { (sdk, version) ->
+    // Separate configurations prevent Gradle selecting only the newest version of the same module.
+    configurations.create("robolectricSdk$sdk") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }.also { dependencies.add(it.name, "org.robolectric:android-all-instrumented:$version") }
+}
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdks")
+val prepareRobolectricSdks = tasks.register<Sync>("prepareRobolectricSdks") {
+    from(robolectricSdks)
+    into(robolectricSdkDirectory)
+}
+
 abstract class CopyCrispNotices : Sync() {
     // A task-owned output keeps the producer attached to AGP's generated assets.
     @get:OutputDirectory
@@ -109,7 +130,10 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "1g"
-            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            it.dependsOn(prepareRobolectricSdks)
+            it.inputs.dir(robolectricSdkDirectory).withPropertyName("robolectricSdks")
+            // A local directory disables Robolectric's separate runtime Maven downloader, which received HTTP 429 on CI.
+            it.systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
             // Android 16's simulated shared-memory setup uses this JDK access
             // bridge. These flags affect the test JVM only, never the APK.
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "-XX:+EnableDynamicAgentLoading")
