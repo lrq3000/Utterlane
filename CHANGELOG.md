@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.5.2] - 2026-12-06
+
+### Changed
+- The onboarding model list now shows the RAM-recommended model first. If RAM is unknown, the currently selected model is shown first; saved selections and the remaining order are preserved.
+
 ## [2.5.1] - 2026-12-06
 
 ### Fixed

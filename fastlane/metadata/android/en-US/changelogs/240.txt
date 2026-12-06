@@ -1,0 +1,1 @@
+The onboarding model list now shows the RAM-recommended model first, with the selected model first when RAM is unknown. Saved selections and the remaining order are preserved.
