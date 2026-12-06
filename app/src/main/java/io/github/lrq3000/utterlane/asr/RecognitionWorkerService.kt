@@ -28,8 +28,10 @@ class RecognitionWorkerService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private var backend: RecognitionBackend? = null
     private var textOnly = false
-    // Read/written exclusively on the native executor, never polled via JNI on main.
-    private var activeProgress: RecognitionProgressReporter? = null
+    // ASR callbacks stay on the native executor. The speaker stream may push on
+    // the processor's label executor, so it captures a thread-safe reporter; the
+    // reporter itself synchronizes and ignores every callback after close.
+    @Volatile private var activeProgress: RecognitionProgressReporter? = null
     internal class SpeakerSession(val processor: DiarizedWindowProcessor, val count: Int, val options: RuntimeOptions)
     private val speakerSessions = mutableMapOf<Long, SpeakerSession>()
     private val messenger by lazy { Messenger(Handler(Looper.getMainLooper()) { message ->
@@ -178,25 +180,27 @@ class RecognitionWorkerService : Service() {
         CrispSpeakerStream(path, options, progress)
 
     private inner class ObservedSpeakerStream(path: String, options: RuntimeOptions) : SpeakerProbabilityStream {
-        @Volatile private var callback: (Long, String) -> Unit = checkNotNull(activeProgress).callback("speaker_load")
+        // Captured once: this stream may push on the label executor after the
+        // request that created it returned. Late reporter calls are no-ops.
+        private val progress = activeProgress
+        @Volatile private var callback: (Long, String) -> Unit = progress?.callback("speaker_load") ?: { _, _ -> }
         private val stream: SpeakerProbabilityStream
         init {
-            activeProgress?.stage("speaker_load")
+            progress?.stage("speaker_load")
             stream = getSpeakerStream(path, options) { count, stage -> callback(count, stage) }
-            activeProgress?.completeStage("speaker_load_complete")
-            activeProgress?.endCallback("speaker_load")
+            progress?.completeStage("speaker_load_complete")
+            progress?.endCallback("speaker_load")
             callback = { _, _ -> }
         }
         override fun push(samples: ShortArray, final: Boolean): FloatArray {
-            val progress = checkNotNull(activeProgress)
-            progress.stage("speaker_inference")
-            callback = progress.callback("speaker")
+            progress?.stage("speaker_inference")
+            if (progress != null) callback = progress.callback("speaker")
             return try { stream.push(samples, final).also {
                 // An empty result may only have buffered PCM. Do not advertise
                 // completed inference merely because a buffering call returned.
-                if (it.isNotEmpty()) progress.completeStage("speaker_push_complete")
+                if (it.isNotEmpty()) progress?.completeStage("speaker_push_complete")
             } }
-            finally { progress.endCallback("speaker"); callback = { _, _ -> } }
+            finally { progress?.endCallback("speaker"); callback = { _, _ -> } }
         }
         override fun close() { callback = { _, _ -> }; stream.close() }
     }

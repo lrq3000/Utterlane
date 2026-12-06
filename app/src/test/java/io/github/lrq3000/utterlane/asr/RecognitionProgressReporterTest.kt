@@ -56,4 +56,20 @@ class RecognitionProgressReporterTest {
         assertEquals("speaker_inference", packets.last().stage)
         assertEquals(1, packets.last().completedUnits)
     }
+
+    @Test fun callbacksFromABackgroundThreadAreIgnoredAfterClose() {
+        val packets = mutableListOf<RecognitionProgress>()
+        val reporter = RecognitionProgressReporter(1, packets::add)
+        val callback = reporter.callback("speaker")
+        reporter.close()
+        val background = Thread {
+            reporter.stage("late")
+            callback(1, "transformer")
+            reporter.endCallback("speaker")
+        }
+        background.start()
+        background.join(2_000)
+        assertFalse("late callback thread did not finish", background.isAlive)
+        assertTrue("a closed reporter emitted a late packet", packets.isEmpty())
+    }
 }
