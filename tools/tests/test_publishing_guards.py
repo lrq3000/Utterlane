@@ -2,6 +2,7 @@
 import base64
 import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,6 +25,35 @@ class PublishingGuardsTest(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(ValueError, "signing secrets"):
                 ReleaseSigner(pathlib.Path("missing-input"), pathlib.Path("unused-output")).sign()
+
+    def test_preflight_names_each_missing_parameter_without_disclosing_values(self):
+        names = ("UTTERLANE_KEYSTORE_BASE64", "UTTERLANE_STORE_PASSWORD",
+                 "UTTERLANE_KEY_ALIAS", "UTTERLANE_KEY_PASSWORD", "RELEASE_TAG")
+        complete = dict.fromkeys(names, "sensitive-test-sentinel")
+        complete["RELEASE_TAG"] = "v2.5.2"
+        for missing in names:
+            with self.subTest(missing=missing):
+                env = {name: value for name, value in complete.items() if name != missing}
+                with patch.dict(os.environ, env, clear=True), self.assertRaises(ValueError) as error:
+                    ReleaseSigner.validate_environment()
+                self.assertEqual("Missing release signing secrets/configuration: " + missing, str(error.exception))
+                self.assertNotIn("sensitive-test-sentinel", str(error.exception))
+
+    def test_preflight_cli_does_not_decode_keystore_or_require_sdk_or_artifacts(self):
+        env = dict.fromkeys(("UTTERLANE_KEYSTORE_BASE64", "UTTERLANE_STORE_PASSWORD",
+                             "UTTERLANE_KEY_ALIAS", "UTTERLANE_KEY_PASSWORD"), "not-valid-base64")
+        env["RELEASE_TAG"] = "v2.5.2"
+        result = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parents[1] / "sign_release.py"),
+                                 "--check-config"], env=env, capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("", result.stdout + result.stderr)
+
+    def test_preflight_rejects_nonrelease_tag_with_complete_credentials(self):
+        env = dict.fromkeys(("UTTERLANE_KEYSTORE_BASE64", "UTTERLANE_STORE_PASSWORD",
+                             "UTTERLANE_KEY_ALIAS", "UTTERLANE_KEY_PASSWORD"), "not-a-real-key")
+        env["RELEASE_TAG"] = "main"
+        with patch.dict(os.environ, env, clear=True), self.assertRaisesRegex(ValueError, "stable"):
+            ReleaseSigner.validate_environment()
 
     def test_nonrelease_tag_is_rejected_before_opening_keystore(self):
         env = dict.fromkeys(("UTTERLANE_KEYSTORE_BASE64", "UTTERLANE_STORE_PASSWORD",

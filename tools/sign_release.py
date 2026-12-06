@@ -29,12 +29,18 @@ class ReleaseSigner:
             raise ValueError("Expected a stable or prerelease vMAJOR.MINOR.PATCH tag")
         return tag[1:]
 
-    def sign(self):
+    @classmethod
+    def validate_environment(cls):
+        """Check availability and tag syntax without decoding key material or invoking signing tools."""
         names = ("UTTERLANE_KEYSTORE_BASE64", "UTTERLANE_STORE_PASSWORD", "UTTERLANE_KEY_ALIAS", "UTTERLANE_KEY_PASSWORD", "RELEASE_TAG")
-        if any(not os.environ.get(name) for name in names):
-            raise ValueError("Configure the release environment signing secrets and RELEASE_TAG before publishing")
-        tag = os.environ["RELEASE_TAG"]
-        version = self.release_version(tag)
+        missing = [name for name in names if not os.environ.get(name)]
+        if missing:
+            # Report only fixed variable names; never include credential values in diagnostics.
+            raise ValueError("Missing release signing secrets/configuration: " + ", ".join(missing))
+        return cls.release_version(os.environ["RELEASE_TAG"])
+
+    def sign(self):
+        version = self.validate_environment()
         apk = self.source / "apk/release/app-release-unsigned.apk"
         bundle = self.source / "bundle/release/app-release.aab"
         for artifact in (apk, bundle):
@@ -72,7 +78,13 @@ class ReleaseSigner:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=pathlib.Path, required=True)
-    parser.add_argument("--output", type=pathlib.Path, required=True)
+    parser.add_argument("--check-config", action="store_true", help="Check required environment and tag syntax without signing")
+    parser.add_argument("--input", type=pathlib.Path)
+    parser.add_argument("--output", type=pathlib.Path)
     args = parser.parse_args()
-    ReleaseSigner(args.input, args.output).sign()
+    if args.check_config:
+        ReleaseSigner.validate_environment()
+    else:
+        if args.input is None or args.output is None:
+            parser.error("--input and --output are required for signing")
+        ReleaseSigner(args.input, args.output).sign()

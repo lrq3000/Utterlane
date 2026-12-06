@@ -114,6 +114,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Validate release signing configuration
+        env:
+          UTTERLANE_KEYSTORE_BASE64: ${{ secrets.UTTERLANE_KEYSTORE_BASE64 }}
+          UTTERLANE_STORE_PASSWORD: ${{ secrets.UTTERLANE_STORE_PASSWORD }}
+          UTTERLANE_KEY_ALIAS: ${{ secrets.UTTERLANE_KEY_ALIAS }}
+          UTTERLANE_KEY_PASSWORD: ${{ secrets.UTTERLANE_KEY_PASSWORD }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python3 tools/sign_release.py --check-config
+
       - uses: actions/setup-java@v6.0.1
         with:
           java-version: '21'

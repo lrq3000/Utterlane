@@ -84,6 +84,15 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - name: Validate release signing configuration
+      env:
+        UTTERLANE_KEYSTORE_BASE64: ${{ secrets.UTTERLANE_KEYSTORE_BASE64 }}
+        UTTERLANE_STORE_PASSWORD: ${{ secrets.UTTERLANE_STORE_PASSWORD }}
+        UTTERLANE_KEY_ALIAS: ${{ secrets.UTTERLANE_KEY_ALIAS }}
+        UTTERLANE_KEY_PASSWORD: ${{ secrets.UTTERLANE_KEY_PASSWORD }}
+        RELEASE_TAG: ${{ github.ref_name }}
+      run: python3 tools/sign_release.py --check-config
+
     - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
