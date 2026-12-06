@@ -5,78 +5,121 @@ Worktree: `C:\git\TranSlander\.worktrees\label-decoupling`
 Base: `main` at `23bcd551` (v2.5.2), created from local refs with no network access
 Design: [label publication decoupling](../../superpowers/specs/2026-12-06-label-decoupling-design.md)
 
-## Outcome
+## Status
 
-**Stopped before implementation, by design.** The requested model — plain text published at ASR time, with labels added progressively to the same text — crosses the transcript's publication contract. The app writes inline-labelled text to an append-only store; labels are not metadata, and `TranscriptStore` has no rewrite. Implementing the request needs either a mutable transcript (new crash-recovery and reader semantics) or a label annotation side channel plus UI/export/history work. Both are larger than a minimal decoupling, so the task stops with the design and the exact blocker instead of forcing an unsafe rewrite.
+**Option A implemented, compiled, red/green verified, focused green, full unit suite green, and committed on `fix/label-decoupling`.** The LDPlayer benchmark was deliberately not run; the host is reserved for the desktop triage and the separate benchmark signal is still pending.
 
-No application code, model, setting or device was changed. The only repository change is this report and the linked design document.
+Option C remains the approved later phase and still needs the transcript-publication decision recorded in the design.
 
-## What was verified
+## Option A implementation
 
-- The isolated worktree was created from `main` at `23bcd551`, on a new branch `fix/label-decoupling`.
-- The labelled path was read end to end:
-  - `TranscriptionSession` chooses `decodeSpeakers(window)` instead of `decode(window)` when labels are on (`TranscriptionSession.kt` lines 39-53).
-  - `RecognizerManager` wires `decodeSpeakers` to `transcribeSpeakers` (line 335).
-  - `RecognitionWorkerService.speakerWindow` calls `DiarizedWindowProcessor.process` (lines 149-169).
-  - `DiarizedWindowProcessor.process` runs ASR at line 62, then the synchronous speaker push at lines 69-74, then drains labels at line 77.
-  - `SpeakerText.format` writes `Speaker N: ` inline (`SpeakerText.kt` line 48); `TranscriptionSession.append` calls `TranscriptStore.append` (`TranscriptStore.kt` line 93), which only appends.
-- The same path already satisfies "no second ASR decode" and "speaker failure degrades labels only": the processor reuses the one ASR result, feeds only fresh audio to the speaker stream, and sets `speakerBypassed` on failure. The missing property is publication order, not label computation.
+Scope is limited to the label path; the transcript, `SpeakerText` formatting, product defaults and `RuntimeOptions` are unchanged.
 
-## Baseline tests
+- `DiarizedWindowProcessor.process` submits the window's fresh PCM to a dedicated single-thread executor before ASR.
+- The executor is a `ThreadPoolExecutor` with one worker and an `ArrayBlockingQueue` of capacity one: one running push plus one buffered window. A further window sheds labels instead of growing memory or blocking text.
+- After ASR, completed pushes are applied on the text thread in submission order. This window's future is awaited for at most 250 ms; on timeout the unresolved words are emitted as `Unknown` and text continues. The stream keeps exact-once PCM, so later windows can still be labelled when it catches up.
+- A failed push sets `speakerBypassed`, preserves every word and stops further pushes.
+- `finish` submits the final empty native drain, waits at most 250 ms and flushes; it never hangs on a stopped stream.
+- `close` never joins a hung native push: it cancels queued work, queues the native close behind a running push, and lets worker-process teardown reclaim a truly stuck call.
+- `RecognitionWorkerService.activeProgress` is now `@Volatile`; `ObservedSpeakerStream` captures the thread-safe reporter once at construction, and `RecognitionProgressReporter` no-ops after close. A background push can no longer read a cleared field or emit a late progress packet.
 
-Focused JVM baseline in the new worktree (the classes that own this contract):
+Changed files:
+
+- `app/src/main/java/io/github/lrq3000/utterlane/asr/DiarizedWindowProcessor.kt`
+- `app/src/main/java/io/github/lrq3000/utterlane/asr/RecognitionWorkerService.kt`
+- `app/src/test/java/io/github/lrq3000/utterlane/asr/RecognitionProgressReporterTest.kt`
+- new `app/src/test/java/io/github/lrq3000/utterlane/asr/DiarizedWindowProcessorOverlapTest.kt`
+
+## Test evidence
+
+The new tests cover:
+
+1. submit-before-ASR ordering and bounded timeout;
+2. a push that finishes during ASR and labels the window without a second decode;
+3. a timed-out window that stays `Unknown`, followed by a recovered stream that labels the next window;
+4. a speaker failure that preserves every word and is not retried;
+5. bounded backlog shedding (one running plus one buffered push) without losing words;
+6. bounded `finish` when the final native drain hangs;
+7. prompt `close` while a push hangs, with the native close deferred until release;
+8. exact-once PCM order across asynchronous windows;
+9. a post-close background progress callback test for `RecognitionProgressReporter`.
+
+**Compile:** `:app:compileDebugKotlin` succeeded on the first green run; no compile errors required a production fix.
+
+**Red (old production code, new tests):** 13 tests, 6 failed. The six failures were the overlap, timeout, backlog, bounded-finish and prompt-close tests. The first finish fixture used a `15.5 s` timestamp outside a 1 s window, so the word was dropped; corrected to `0.95 s` and the finish test re-run alone against the old code: **2,002 ms final drain, failing the 1,500 ms bound**. The implementation was then restored and verified by SHA-256 against the saved patch.
+
+**Focused green:** 10 suites, **88 tests, 0 failures, 0 errors, 0 skipped** (`BUILD SUCCESSFUL in 20 s`). Includes the new overlap suite and the existing processor, finalization, parity, session-lifecycle, worker-speaker, reporter, text and store classes.
+
+**Full unit suite:** third run **166 suites, 1,265 tests, 0 failures, 0 errors, 0 skipped** (`BUILD SUCCESSFUL in 2m 23s`).
+
+The first two full runs exposed unrelated Windows filesystem flake, not label-path failures:
+
+- run 1: `ImportedAudioCopyTest.providerCloseFailureReleasesTheAlreadyPublishedLeaseForBothRetentionChoices` and `QueueAttemptDeletionTest.simultaneousCancellationsDoNotBothLeaveStagingForTheOtherOwner`;
+- run 2: `HistoryCaptureOwnershipTest.defaultCompletionStillDeletesWithoutHistoryAndEmptyKeptAudioIsDeleted`;
+- each failing class passed in isolation (`ImportedAudioCopyTest` + `QueueAttemptDeletionTest`: 13 tests, 0 failures; `HistoryCaptureOwnershipTest`: passed in 7 s);
+- run 3 was clean. The prior pre-change baseline was 71 focused / 1,256 full, also green.
+
+## Commands executed for the correctness gate
 
 ```text
-:app:testDebugUnitTest --offline
-  DiarizedWindowProcessorTest
-  TranscriptionSessionLifecycleTest
-  DiarizationParityTest
-  TranscriptStoreTest
-  SpeakerTextTest
-  WorkerSpeakerFinalizationTest
-  WorkerSpeakerStreamTest
+# Red: old production files, new tests
+git checkout -- app/src/main/java/.../DiarizedWindowProcessor.kt app/src/main/java/.../RecognitionWorkerService.kt
+./gradlew.bat :app:testDebugUnitTest --offline --console=plain \
+  --tests io.github.lrq3000.utterlane.asr.DiarizedWindowProcessorOverlapTest \
+  --tests io.github.lrq3000.utterlane.asr.RecognitionProgressReporterTest
+# Green: re-applied the saved production patch
+./gradlew.bat :app:testDebugUnitTest --offline --console=plain \
+  --tests io.github.lrq3000.utterlane.asr.DiarizedWindowProcessorOverlapTest \
+  --tests io.github.lrq3000.utterlane.asr.DiarizedWindowProcessorTest \
+  --tests io.github.lrq3000.utterlane.asr.DiarizedFinalizationTest \
+  --tests io.github.lrq3000.utterlane.asr.DiarizationParityTest \
+  --tests io.github.lrq3000.utterlane.asr.TranscriptionSessionLifecycleTest \
+  --tests io.github.lrq3000.utterlane.asr.WorkerSpeakerFinalizationTest \
+  --tests io.github.lrq3000.utterlane.asr.WorkerSpeakerStreamTest \
+  --tests io.github.lrq3000.utterlane.asr.RecognitionProgressReporterTest \
+  --tests io.github.lrq3000.utterlane.asr.SpeakerTextTest \
+  --tests io.github.lrq3000.utterlane.asr.TranscriptStoreTest
+# Full
+./gradlew.bat :app:testDebugUnitTest --offline --console=plain
 ```
 
-Result of the focused baseline: **71 tests passed, 0 failures, 0 errors, 0 skipped** (nearest test classes: 32 `DiarizedWindowProcessorTest`, 15 `TranscriptionSessionLifecycleTest`, 14 `SpeakerTextTest`, 5 `WorkerSpeakerFinalizationTest`, 2 `TranscriptStoreTest`, 2 `WorkerSpeakerStreamTest`, 1 `DiarizationParityTest`).
+## Benchmark: deferred, no numbers
 
-Full `:app:testDebugUnitTest` (no filter): **165 suites, 1,256 tests, 0 failures, 0 errors, 0 skipped** (`BUILD SUCCESSFUL in 1m 38s`).
+The LDPlayer benchmark was not run. No RTF, first-text, first-label, wall, CPU or RSS numbers for the candidate are reported, and none are estimated.
 
-## Benchmark
+The exact reserved sequence, once the separate benchmark signal arrives and the QA instance/model are verified:
 
-No before/after benchmark was run:
+```text
+# Build the QA APK from the exact before and after commits with the package the runner expects.
+.\gradlew.bat assembleDebug assembleDebugAndroidTest "-PqaApplicationIdSuffix=.diarspeed" --console=plain --quiet
 
-- No code changed, so there is no candidate to measure.
-- The only end-to-end label benchmark available is the Android fixture runner with the Nemotron-3-Diarization Q8_0 model. That model is not present in this worktree or in the local temp evidence; the retained LDPlayer instances would need a separate ownership/readiness check, and network downloads or installs are not authorized.
-- `utterlane-mobile-audit-trials` is a Windows x64 Desktop harness. It shares the scheduling design but not the mobile worker/JNI path, so it cannot measure this change.
+# Labels on, after (repeat for the before commit with --tag label-overlap-before).
+python tools/qa/diarization_speed.py --serial emulator-5556 \
+  --tag label-overlap-after --fixture test-1-speaker-french --repeats 3 \
+  --option diarization_mode=low_latency --option diarization_batch=16 \
+  --option diarization_threads=4 --option native_cache_frames=192 \
+  --option native_fifo_frames=192 --option native_update_frames=160
 
-The design records the expected Option A effect from the previously measured Android run (arm B wall 347.173 s / RTF 3.706; ASR 225.367 s / RTF 2.406; speaker 119.783 s / RTF 1.279): an ideal overlap is ASR-bound at about 227 s / RTF 2.43, and first text moves from about 51.5 s to about 37.5 s in continuous speech. These are derived expectations, not measurements of a candidate.
+# Labels off, after (repeat for the before commit with a distinct tag).
+adb -s emulator-5556 shell am instrument -w \
+  -e class io.github.lrq3000.utterlane.DiarizationFixtureAndroidTest#replay \
+  -e fixture test-1-speaker-french -e tag label-overlap-off-after -e repeats 3 \
+  -e diarization false \
+  io.github.lrq3000.utterlane.diarspeed.test/androidx.test.runner.AndroidJUnitRunner
 
-## Exact blocker
+# Model presence check before claiming a benchmark.
+adb -s emulator-5556 shell run-as io.github.lrq3000.utterlane.diarspeed \
+  ls -l files/models/nemotron-diarization/model.gguf
+```
 
-The maintainer must choose the transcript representation:
+`emulator-5556` is the prior dedicated QA endpoint; it will be confirmed/resolved when the benchmark is authorized. The fixture and Ultra Q8 model must be at the paths the fixture runner expects. If the Nemotron GGUF is absent and no authorized local copy exists, the benchmark is reported blocked, not estimated.
 
-1. **Inline labels with a mutable transcript.** Requires a new storage contract (bounded last-segment rewrite), crash-safe commit, reader/lease behaviour, checkpoint/resume proof and migration. High risk to CORE_VALUES §4.
-2. **Plain text plus a label sidecar/annotation.** Requires UI rendering, export/sharing, history metadata, partial-label semantics and migration for existing inline-labelled transcripts. The correction pipeline already carries per-character owners, so the mapping is feasible, but the surfaces are broad.
+## Remaining step
 
-Without that choice, "plain text first, labels later" either leaves already-published words unlabelled forever, assigns a guessed label that cannot be corrected, or rewrites committed text.
-
-A narrower blocker applies to the smallest latency-only option (concurrent speaker push): `activeProgress` in `RecognitionWorkerService` is documented as executor-confined (line 31), and moving native speaker inference to a second thread needs a reviewed concurrency change and a bounded in-flight/backlog policy. It is implementable, but it is not a drive-by edit.
-
-## Recommended next step
-
-- **If latency is the priority:** approve Option A (bounded concurrent speaker push). It is the smallest safe change, keeps the transcript format, and can be measured with the existing fixture runner once the speaker model is available. It is also the infrastructure the full design needs.
-- **If the stated model is the priority:** approve Option C (plain text plus a label annotation channel). Option B (two-call ASR then labels with a live plain preview) improves perceived text latency but does not deliver progressive labels and adds a second text representation, so it is not recommended as the final design.
-
-After the choice, the first failing tests are specified in the design: pre-label plain publication, label failure isolation, no second ASR decode, late-label stop behaviour, and corrected-range label mapping.
+Only the authorized LDPlayer before/after benchmark remains for this Option A phase. Option C stays a separate, larger phase behind the transcript-publication decision.
 
 ## Preserved work
 
-- The `fix/ram-default-model` worktree at `C:\Users\33632\.local\share\opencode\worktree\603da3cf94ed20b920b416c5c9b31f9d81caa88b\ram-default-fix` was not modified. Its commit `f0403254` and its untracked `docs/wrap-ups/performance/` report remain in place.
-- The main checkout's untracked two-speaker fixtures under `test_material/streaming_diarization_accuracy/` were not touched.
-
-## Evidence paths
-
-- Design: `docs/superpowers/specs/2026-12-06-label-decoupling-design.md`.
-- Baseline log: `C:\Users\33632\AppData\Local\Temp\opencode\label-decoupling-baseline-tests.log`.
-- Prior Android measurements: `docs/qa/diarization-speed-20261008.md` and `.csv`.
-- Prior performance report: `docs/wrap-ups/performance/mobile-transcription-throughput-2026-12-06.md` in the `ram-default-fix` worktree.
+- The `fix/ram-default-model` worktree and its untracked report were not modified.
+- The main checkout's untracked two-speaker fixtures were not touched.
+- No product defaults, `RuntimeOptions`, `SpeakerText`, `TranscriptStore` or `TranscriptionSession` behaviour changed.

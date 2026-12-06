@@ -4,7 +4,7 @@ Date: 2026-12-06
 Branch: `fix/label-decoupling`
 Worktree: `C:\git\TranSlander\.worktrees\label-decoupling`
 Base: `main` at `23bcd551` (v2.5.2)
-Status: **design complete, implementation stopped at the publication-model boundary**. No application code was changed.
+Status: **design complete; Option A approved and implemented on this branch. Tests and benchmark are deferred until the host-free signal. Option C remains a product decision.**
 
 ## 1. Intent
 
@@ -164,6 +164,20 @@ Truncate the last append and rewrite it with labels. Conceptually smallest, but 
 3. Do not implement Option D.
 
 Option A is also the infrastructure Option C needs: a speaker stream that runs independently of ASR, with a bounded queue and a failure path that never touches text. Building A first reduces the risk of C.
+
+### Approved Option A implementation (2026-12-06)
+
+The maintainer approved Option A first. The implementation keeps the transcript, `SpeakerText` formatting and every default unchanged.
+
+- `DiarizedWindowProcessor.process` submits the window's fresh PCM to a dedicated single-thread executor **before** ASR.
+- The executor is a `ThreadPoolExecutor` with one worker and an `ArrayBlockingQueue` capacity of one: one running push plus one buffered window. A third window sheds labels (`speakerBypassed`) instead of growing memory or blocking.
+- After ASR, completed pushes are applied in submission order. This window's future is awaited for at most **250 ms**; on timeout its unresolved words are emitted as `Unknown` and text continues. The stream keeps its exact-once PCM and can label later windows when it catches up.
+- A failed push sets `speakerBypassed`, preserves every word, and stops further pushes. `finish` submits the final empty drain, waits at most 250 ms, and flushes; `close` never joins a hung native push, queues the native close behind it, and lets worker-process teardown reclaim a truly stuck call.
+- `RecognitionWorkerService.activeProgress` is now `@Volatile` and the `ObservedSpeakerStream` captures its thread-safe reporter once at construction. A late background push therefore never reads a cleared field; `RecognitionProgressReporter` synchronizes and no-ops after close. This replaces the previous `checkNotNull(activeProgress)` on the push path.
+
+Files: `asr/DiarizedWindowProcessor.kt`, `asr/RecognitionWorkerService.kt`, `asr/RecognitionProgressReporterTest.kt`, and the new `asr/DiarizedWindowProcessorOverlapTest.kt`.
+
+Test plan (red before green, deferred by the host reservation): the new tests cover submit-before-ASR, a push completing during ASR, a timed-out window followed by a recovered stream, speaker failure, bounded backlog shedding, bounded `finish`, prompt `close` with deferred native close, exact-once PCM order, and post-close background progress callbacks. The exact commands are recorded in the task report.
 
 ## 6. Exact blocker
 

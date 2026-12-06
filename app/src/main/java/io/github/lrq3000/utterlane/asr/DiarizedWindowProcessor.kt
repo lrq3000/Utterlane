@@ -3,6 +3,17 @@ package io.github.lrq3000.utterlane.asr
 import io.github.lrq3000.utterlane.settings.RuntimeOptions
 import java.io.Closeable
 import java.util.ArrayDeque
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.Callable
+import java.util.concurrent.CancellationException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicInteger
 
 interface SpeakerProbabilityStream : Closeable {
     fun push(samples: ShortArray, final: Boolean): FloatArray
@@ -18,6 +29,13 @@ class DiarizedWindowProcessor(
     private val onSpeakerFailure: (Throwable) -> Unit = {}
 ) : Closeable {
     init { require(count in 0..8); options.requireValid() }
+
+    private companion object {
+        /** Text waits at most this long for optional labels before unresolved words become Unknown. */
+        const val LABEL_WAIT_MS = 250L
+        /** One running push plus one buffered window; more would grow memory with the recording. */
+        const val PUSH_BACKLOG = 1
+    }
 
     // Catch-up merges ALREADY complete steps; drain continues until less than
     // ONE base step remains. Increasing its cap must not add artificial latency
@@ -38,10 +56,23 @@ class DiarizedWindowProcessor(
     private var origin: Long? = null
     private var fed = 0L
     private var finished = false
-    private var closed = false
+    @Volatile private var closed = false
     private var previous = -1
     private var speakerBypassed = false
 
+    // Optional labels run on their own thread so a slow or hung native push
+    // cannot hold the text path. The caller applies outcomes in submission
+    // order; no other field below is touched by the push thread.
+    private val pushes = ArrayDeque<PendingPush>()
+    private val activePushes = AtomicInteger()
+    private val pushExecutor = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue<Runnable>(PUSH_BACKLOG),
+        ThreadFactory { runnable -> Thread(runnable, "utterlane-speaker-labels").apply { isDaemon = true } },
+        ThreadPoolExecutor.AbortPolicy()
+    )
+
+    /** Returns only when the window's text is safe to publish, with or without its labels. */
     fun process(absolute: AudioWindow): List<SpeechSpan> {
         check(!finished && !closed)
         // The first window can follow an unlabeled interval. Native frames are relative to this run's first sample, not to the start of the recording.
@@ -59,6 +90,16 @@ class DiarizedWindowProcessor(
                 (window.ownedEnd - window.startSample).toInt()),
             startSample = window.ownedStart
         ) else window
+        // Start the optional label model before ASR. Both natives are independent
+        // handles, and text must not inherit the speaker model's queueing delay.
+        var labelPush: Future<PushOutcome>? = null
+        if (count != 1 && !speakerBypassed) {
+            applyCompletedPushes()
+            val keepFrom = minOf(pending.peekFirst()?.start ?: window.startSample, window.startSample) - historyMs * 16L
+            timeline.discardBefore(keepFrom.coerceAtLeast(0))
+            val fresh = window.samples.copyOfRange((fed - window.startSample).toInt(), window.samples.size)
+            labelPush = submitPush(fresh, window.isFinal, window.ownedEnd)
+        }
         val result = backend.transcribeWindow(recognitionWindow.samples)
         val words = when {
             textOnly && result.text != null -> WindowText.alignRawText(result, recognitionWindow, options) ?: rawText(result, recognitionWindow)
@@ -66,14 +107,11 @@ class DiarizedWindowProcessor(
             else -> rawText(result, recognitionWindow)
         }
         val output = SpanCollector()
-        if (count != 1 && !speakerBypassed) {
-            val keepFrom = minOf(pending.peekFirst()?.start ?: window.startSample, window.startSample) - historyMs * 16L
-            timeline.discardBefore(keepFrom.coerceAtLeast(0))
-            val fresh = window.samples.copyOfRange((fed - window.startSample).toInt(), window.samples.size)
-            pushProbabilities(fresh, window.isFinal, window.ownedEnd)
-        }
         fed = end
         finished = window.isFinal
+        applyCompletedPushes()
+        val labelsOnTime = awaitPush(labelPush)
+        applyCompletedPushes()
         drain(output)
         val lastText = words.indexOfLast { it.text.isNotBlank() }
         val separator = StringBuilder()
@@ -98,34 +136,122 @@ class DiarizedWindowProcessor(
             if (pendingCharacters > 262144) emit(pending.removeFirst(), output, forceUnknown = true)
         }
         drain(output)
+        // A missed label deadline may not retain already-recognized words. The
+        // speaker stream keeps its exact-once audio; later windows can still be
+        // labelled once it catches up.
+        if (!labelsOnTime) forceUnresolved(output)
         return speakerResult(output)
     }
 
     /** Drain native lookahead and pending text without ever invoking ASR again. */
     fun finish(): List<SpeechSpan> {
         if (finished || closed) return emptyList()
+        applyCompletedPushes()
         // An exact zero-right-context boundary was already recognized by accept().
         // No audio is retained or replayed: the native cache owns its bounded tail.
-        if (count != 1 && !speakerBypassed) pushProbabilities(ShortArray(0), final = true, endSample = fed)
+        var labelPush: Future<PushOutcome>? = null
+        if (count != 1 && !speakerBypassed) labelPush = submitPush(ShortArray(0), final = true, endSample = fed)
         finished = true
+        val labelsOnTime = awaitPush(labelPush)
+        applyCompletedPushes()
         val output = SpanCollector()
         drain(output)
+        if (!labelsOnTime) forceUnresolved(output)
         return speakerResult(output)
     }
 
-    private fun pushProbabilities(samples: ShortArray, final: Boolean, endSample: Long) {
-        try {
-            timeline.append(stream.push(samples, final))
-        } catch (failure: Throwable) {
-            if (failure is java.util.concurrent.CancellationException || (failure !is Exception && failure !is LinkageError)) throw failure
-            // Only optional model work is caught here. Preserve already decoded words and never retry ASR just to remove their labels.
-            speakerBypassed = true
-            onSpeakerFailure(failure)
-            return
+    /**
+     * Submit one exact-once PCM slice to the label thread. The executor queue is
+     * bounded; a full or rejected queue sheds labels, never the text path.
+     */
+    private fun submitPush(samples: ShortArray, final: Boolean, endSample: Long): Future<PushOutcome>? {
+        if (closed || speakerBypassed) return null
+        if (pushes.size > PUSH_BACKLOG) {
+            bypass(IllegalStateException("Speaker label backlog exceeded"))
+            return null
         }
-        // Only the documented centered-FFT tail may inherit the last frame.
-        // Larger final shortfalls remain Unknown, while all text still flushes.
-        if (final && endSample - timeline.endSample in 0..256) timeline.finishAt(endSample)
+        activePushes.incrementAndGet()
+        val future = try {
+            pushExecutor.submit(Callable<PushOutcome> {
+                try {
+                    if (closed) PushOutcome.Cancelled
+                    else PushOutcome.Probabilities(stream.push(samples, final))
+                } catch (failure: Throwable) {
+                    if (failure is CancellationException || closed) PushOutcome.Cancelled
+                    else if (failure !is Exception && failure !is LinkageError) throw failure
+                    else PushOutcome.Failure(failure)
+                } finally {
+                    activePushes.decrementAndGet()
+                }
+            })
+        } catch (_: RejectedExecutionException) {
+            activePushes.decrementAndGet()
+            bypass(IllegalStateException("Speaker label backlog exceeded"))
+            return null
+        }
+        pushes.addLast(PendingPush(endSample, final, future))
+        return future
+    }
+
+    /** Apply only completed pushes, in submission order, on the text thread. */
+    private fun applyCompletedPushes() {
+        while (true) {
+            val head = pushes.peekFirst() ?: return
+            if (!head.future.isDone) return
+            pushes.removeFirst()
+            if (speakerBypassed) continue
+            val outcome = try {
+                head.future.get()
+            } catch (_: CancellationException) {
+                continue
+            } catch (failure: ExecutionException) {
+                bypass(failure.cause ?: failure)
+                continue
+            }
+            when (outcome) {
+                is PushOutcome.Probabilities -> try {
+                    timeline.append(outcome.values)
+                    // Only the documented centered-FFT tail may inherit the last frame.
+                    // Larger final shortfalls remain Unknown, while all text still flushes.
+                    if (head.final && head.endSample - timeline.endSample in 0..256) timeline.finishAt(head.endSample)
+                } catch (failure: Throwable) {
+                    if (failure is CancellationException || (failure !is Exception && failure !is LinkageError)) throw failure
+                    bypass(failure)
+                }
+                is PushOutcome.Failure -> bypass(outcome.error)
+                PushOutcome.Cancelled -> Unit
+            }
+        }
+    }
+
+    /** Wait only for this window's optional labels, and only for a bounded time. */
+    private fun awaitPush(push: Future<PushOutcome>?): Boolean {
+        if (push == null || push.isDone) return true
+        return try {
+            push.get(LABEL_WAIT_MS, TimeUnit.MILLISECONDS)
+            true
+        } catch (_: TimeoutException) {
+            false
+        } catch (_: CancellationException) {
+            true
+        } catch (_: ExecutionException) {
+            true // The outcome is handled by applyCompletedPushes.
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
+    }
+
+    private fun bypass(error: Throwable) {
+        if (speakerBypassed) return
+        speakerBypassed = true
+        while (pushes.isNotEmpty()) pushes.removeFirst().future.cancel(false)
+        onSpeakerFailure(error)
+    }
+
+    /** Force only the words whose label deadline was missed; text order is unchanged. */
+    private fun forceUnresolved(output: SpanCollector) {
+        while (pending.isNotEmpty()) emit(pending.removeFirst(), output, forceUnknown = true)
     }
 
     private fun speakerResult(output: SpanCollector): List<SpeechSpan> = output.finish().let {
@@ -203,11 +329,28 @@ class DiarizedWindowProcessor(
         fun finish(): List<SpeechSpan> { flush(); return spans }
     }
 
+    private class PendingPush(val endSample: Long, val final: Boolean, val future: Future<PushOutcome>)
+
+    private sealed class PushOutcome {
+        class Probabilities(val values: FloatArray) : PushOutcome()
+        class Failure(val error: Throwable) : PushOutcome()
+        object Cancelled : PushOutcome()
+    }
+
     override fun close() {
         if (closed) return
         closed = true
         pending.clear()
         pendingCharacters = 0
-        stream.close()
+        while (pushes.isNotEmpty()) pushes.removeFirst().future.cancel(false)
+        if (activePushes.get() > 0) {
+            // The native stream is owned by its push thread. Queue the close so
+            // a hung JNI call is never closed concurrently; process teardown
+            // reclaims a truly stuck worker.
+            try { pushExecutor.execute { stream.close() } } catch (_: RejectedExecutionException) { }
+            pushExecutor.shutdown()
+        } else {
+            try { stream.close() } finally { pushExecutor.shutdownNow() }
+        }
     }
 }
