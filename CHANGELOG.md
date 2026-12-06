@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.5.1] - 2026-12-06
+
+### Fixed
+- Restored RAM-based onboarding model selection: Redux Q2_0 up to 1 GiB, Ultra Q4 above 1 GiB through 2 GiB, and Ultra Q8 above 2 GiB. Ultra Q8 is the catalog fallback again.
+
 ## [2.5.0] - 2026-12-05
 
 ### Added

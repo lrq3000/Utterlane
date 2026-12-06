@@ -1,0 +1,1 @@
+Restored RAM-based model selection: Redux Q2_0 up to 1 GiB, Ultra Q4 above 1 GiB through 2 GiB, and Ultra Q8 above 2 GiB. Ultra Q8 is the fallback again.
