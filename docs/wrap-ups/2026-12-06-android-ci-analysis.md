@@ -58,7 +58,9 @@ Le dernier nombre représente les invocations attendues, pas des assertions exé
 
 ## Concurrence et historique
 
-Le code concurrent a été introduit par `9ca1496ab2c71d36a9ce61825fcd1292c55a5cb5`, puis accompagné du rapport dans `eda5dbe630347cd68b24356a612d1146a56f1b3e`. La consultation de l’historique GitHub, des branches et de la référence distante `main` n’a trouvé aucun commit ultérieur sur `main` au moment de cette analyse ; il n’existe donc pas de correctif suivant à attribuer ou reprendre sur cette branche.
+Le code concurrent a été introduit par `9ca1496ab2c71d36a9ce61825fcd1292c55a5cb5`, puis accompagné du rapport dans `eda5dbe630347cd68b24356a612d1146a56f1b3e`. La première consultation de l’historique GitHub, des branches et de la référence distante `main` n’avait trouvé aucun commit ultérieur sur `main`.
+
+Lors du contrôle précédant le push autorisé, `main` avait avancé à `4a20b71c047504ffcf718a18a659ce03c3f457a2` (`chore(release): bump version to 2.6.0`, 6 décembre 2026 à 19 h 39 CET). Ce commit modifie uniquement la version Android (2.6.0, code 241) et les changelogs ; il ne corrige pas les échecs analysés. Il a été intégré sans conflit dans la branche de correctifs afin de préserver la version actuelle du projet. Aucun tag ni aucune version n’est publié par cette opération.
 
 L’artefact CI contient déjà 88 réussites dans les dix classes citées par le rapport local : DiarizedWindowProcessorOverlapTest (8), DiarizedWindowProcessorTest (32), DiarizedFinalizationTest (4), DiarizationParityTest (1), TranscriptionSessionLifecycleTest (15), WorkerSpeakerFinalizationTest (5), WorkerSpeakerStreamTest (2), RecognitionProgressReporterTest (5), SpeakerTextTest (14), TranscriptStoreTest (2).
 
