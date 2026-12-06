@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.6.0] - 2026-12-06
+
+### Changed
+- Speaker labeling now runs alongside transcription instead of after it. Plain text appears as soon as the decoder accepts the words, and speaker labels follow the same words without a second decode. When labeling is slow, remaining words are emitted as Unknown and capture continues.
+
 ## [2.5.2] - 2026-12-06
 
 ### Changed
