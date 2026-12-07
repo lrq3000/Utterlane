@@ -1,0 +1,1 @@
+Pick the speaker-labeling quant that fits your phone, or add a model from a Hugging Face link. The app suggests a quant from your RAM and remembers your choice.
