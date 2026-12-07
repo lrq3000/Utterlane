@@ -137,6 +137,8 @@ inference call. This is segment-by-segment output, not a promise of instantaneou
 word-by-word results. Latency depends on pauses, model, and device speed;
 recognition near segment boundaries can differ from a single whole-recording pass.
 
+The consolidated optimization record, including cross-platform status and measurements, is [performance.md](performance.md).
+
 `RecordingPipeline` starts capture alongside model preparation and persists PCM
 through a bounded writer queue, independent of inference speed. Its disk-backed
 backlog is also used with history disabled. The processor follows a conflated

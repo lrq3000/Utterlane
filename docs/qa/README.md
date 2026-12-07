@@ -9,6 +9,8 @@ against their recorded commits. Old package names or local workspace paths in
 those reports are evidence of the tested build, not current setup instructions.
 Likewise, older implementation plans in `docs/superpowers` are historical records.
 
+Performance and optimization summaries are consolidated in [performance.md](../performance.md); the dated reports in this folder remain the detailed evidence.
+
 ## Reusable commands
 
 See [Blue Notebook Home verification](blue-notebook-home.md) for native launcher,
