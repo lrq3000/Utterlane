@@ -292,7 +292,7 @@ class DesignKit:
         # keeps the first sentence clear of the app illustration without wrapping.
         art.text(100, 345, "Near real-time transcription. On your Android phone.", 28, self.light["text"], True)
         art.text(100, 403, "100% offline. 100% private. 100% free.", 28, self.light["text"], True)
-        art.text(100, 538, "github.com/lrq3000/Utterlane", 22, self.light["onContainer"])
+        art.text(100, 538, "utterlane.app", 22, self.light["onContainer"])
         art.end_group()
         self.phone(art, 856, 84)
         art.save(self.directory, "utterlane-repo-card", github=True)

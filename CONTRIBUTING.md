@@ -1,7 +1,7 @@
 # Contributing to Utterlane
 
 Utterlane is maintained by Stephen Karl Larroque <LRQ3000@GMAIL.COM>.
-Please use [Utterlane issues](https://github.com/lrq3000/Utterlane/issues) and pull
+Please use [Utterlane issues](https://github.com/Utterlane/Utterlane/issues) and pull
 requests for this fork, rather than directing its support requests upstream.
 
 ## Reports and proposals

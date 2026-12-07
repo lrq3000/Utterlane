@@ -246,4 +246,4 @@ the core experience fragile.
 When values conflict, protect user input, correctness, privacy, and recoverability before optimizing secondary presentation or convenience. Prefer removing redundant work to removing information.
 
 This file records the enduring intent that should guide their evolution.
-Current capabilities and operational details are described in other documents: the [Utterlane website](https://lrq3000.github.io/Utterlane/) and the project's [overview](README.md), [user guide](docs/user-guide.md), [privacy policy](PRIVACY_POLICY.md), and [contribution guidance](CONTRIBUTING.md). Those documents describe current capabilities and operational details;
+Current capabilities and operational details are described in other documents: the [Utterlane website](https://utterlane.app/) and the project's [overview](README.md), [user guide](docs/user-guide.md), [privacy policy](PRIVACY_POLICY.md), and [contribution guidance](CONTRIBUTING.md). Those documents describe current capabilities and operational details;

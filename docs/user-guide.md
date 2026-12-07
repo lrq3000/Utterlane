@@ -10,7 +10,7 @@ Use an **Android 8.0+ device with ARM64 support** and leave room for a speech mo
 
 ### GitHub Releases
 
-Open [GitHub Releases](https://github.com/lrq3000/Utterlane/releases/latest),
+Open [GitHub Releases](https://github.com/Utterlane/Utterlane/releases/latest),
 download `Utterlane-<version>-arm64-v8a.apk` from **Assets**, and open it to install.
 If Android asks, allow installation from your browser/file manager. Use the APK;
 the `.aab` is a Google Play upload artifact and cannot be installed directly.
@@ -21,13 +21,13 @@ release; until then, you can [build from source](development.md#build-from-sourc
 
 For automatic update tracking with [Obtainium](https://github.com/ImranR98/Obtainium),
 use the button in the README, or open **Add app** and enter
-`https://github.com/lrq3000/Utterlane`. Select the ARM64 release APK if prompted,
+`https://github.com/Utterlane/Utterlane`. Select the ARM64 release APK if prompted,
 then add/install the app. Obtainium tracks new releases from this repository.
 
 ### Komi Store
 
 In [Komi Store](https://github.com/komi-store/komi-store), search for
-`lrq3000/Utterlane`, open the matching GitHub project, and select its Android APK
+`Utterlane/Utterlane`, open the matching GitHub project, and select its Android APK
 release. The maintainer is **lrq3000** and the application ID is
 `io.github.lrq3000.utterlane`. A published release with an APK asset is needed
 before installation is possible.
@@ -621,6 +621,6 @@ setup.
 - Recognition accuracy depends on speech, background noise, language, and model.
   The app is provided under the warranty terms of its [license](../LICENSE).
 
-For help, [open an issue](https://github.com/lrq3000/Utterlane/issues) with your
+For help, [open an issue](https://github.com/Utterlane/Utterlane/issues) with your
 app version, Android/device details, selected model, and reproducible steps.
 Remove private speech or transcript content from shared logs.

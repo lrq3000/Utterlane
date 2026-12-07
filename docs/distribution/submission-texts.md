@@ -8,7 +8,7 @@ Supply actual release/build/video links; none has been submitted automatically.
 **Title:** New App: Utterlane (`io.github.lrq3000.utterlane`)
 
 Utterlane is an Apache-2.0 offline voice-typing and audio-transcription app for
-Android 8+ ARM64. Source: https://github.com/lrq3000/Utterlane
+Android 8+ ARM64. Source: https://github.com/Utterlane/Utterlane
 
 This is an independently maintained TranSlander fork with its own application ID,
 name and artwork. Improvements include incremental transcription with bounded

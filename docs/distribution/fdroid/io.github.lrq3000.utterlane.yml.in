@@ -5,14 +5,14 @@ Categories:
 License: Apache-2.0
 AuthorName: Stephen Karl Larroque
 AuthorEmail: LRQ3000@GMAIL.COM
-SourceCode: https://github.com/lrq3000/Utterlane
-IssueTracker: https://github.com/lrq3000/Utterlane/issues
-Changelog: https://github.com/lrq3000/Utterlane/blob/HEAD/CHANGELOG.md
+SourceCode: https://github.com/Utterlane/Utterlane
+IssueTracker: https://github.com/Utterlane/Utterlane/issues
+Changelog: https://github.com/Utterlane/Utterlane/blob/HEAD/CHANGELOG.md
 
 AutoName: Utterlane
 
 RepoType: git
-Repo: https://github.com/lrq3000/Utterlane.git
+Repo: https://github.com/Utterlane/Utterlane.git
 
 Builds:
   - versionName: 2.0.0

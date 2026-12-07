@@ -1,28 +1,28 @@
 <p align="center">
-  <a href="https://lrq3000.github.io/Utterlane/"><img src="assets/utterlane-banner.png" alt="Utterlane — Fast. Offline. Transcription." width="900"></a>
+  <a href="https://utterlane.app/"><img src="assets/utterlane-banner.png" alt="Utterlane — Fast. Offline. Transcription." width="900"></a>
 </p>
 <p align="center">
   <strong>Utterlane - Blazingly fast accurate offline transcription for Android.</strong>
 </p>
 
 <p align="center">
-  <a href="https://lrq3000.github.io/Utterlane/"><img src="assets/visit-website.svg" alt="Visit the Utterlane website" width="360" height="56"></a>
+  <a href="https://utterlane.app/"><img src="assets/visit-website.svg" alt="Visit the Utterlane website" width="360" height="56"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/lrq3000/Utterlane/actions/workflows/build_apk.yml"><img src="https://github.com/lrq3000/Utterlane/actions/workflows/build_apk.yml/badge.svg" alt="Build APK"></a>
+  <a href="https://github.com/Utterlane/Utterlane/actions/workflows/build_apk.yml"><img src="https://github.com/Utterlane/Utterlane/actions/workflows/build_apk.yml/badge.svg" alt="Build APK"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/Android-8%2B%20%C2%B7%20ARM64-3DDC84" alt="Android 8 or later, ARM64">
   <img src="https://img.shields.io/badge/speech%20recognition-on--device-0088ee" alt="On-device speech recognition">
 </p>
 
 <p align="center">
-  <a href="https://github.com/lrq3000/Utterlane/releases/latest"><img src="https://img.shields.io/badge/Download_APK-GitHub_Releases-18283B?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download APK from GitHub Releases"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/lrq3000/Utterlane"><img src="https://img.shields.io/badge/Track_updates-Obtainium-067A9B?style=for-the-badge" alt="Add Utterlane to Obtainium"></a>
+  <a href="https://github.com/Utterlane/Utterlane/releases/latest"><img src="https://img.shields.io/badge/Download_APK-GitHub_Releases-18283B?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download APK from GitHub Releases"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Utterlane/Utterlane"><img src="https://img.shields.io/badge/Track_updates-Obtainium-067A9B?style=for-the-badge" alt="Add Utterlane to Obtainium"></a>
   <br>
-  <a href="https://github.com/lrq3000/Utterlane/releases/latest">
-    <img src="https://img.shields.io/github/v/release/lrq3000/Utterlane.svg?display_name=tag&amp;label=Latest%20release&amp;color=18283B" alt="View the latest release version and publication date on GitHub">
-    <img src="https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fapi.github.com%2Frepos%2Flrq3000%2FUtterlane%2Freleases%2Flatest&amp;query=%24.published_at&amp;label=Published%20%28UTC%29&amp;color=18283B" alt="">
+  <a href="https://github.com/Utterlane/Utterlane/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Utterlane/Utterlane.svg?display_name=tag&amp;label=Latest%20release&amp;color=18283B" alt="View the latest release version and publication date on GitHub">
+    <img src="https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fapi.github.com%2Frepos%2FUtterlane%2FUtterlane%2Freleases%2Flatest&amp;query=%24.published_at&amp;label=Published%20%28UTC%29&amp;color=18283B" alt="">
   </a>
 </p>
 
@@ -63,13 +63,13 @@ You need **Android 8.0+ with ARM64 support** and space for a speech model
 (approximately **159–674 MB**).
 
 Download the `Utterlane-<version>-arm64-v8a.apk` from
-[GitHub Releases](https://github.com/lrq3000/Utterlane/releases/latest) and open it
+[GitHub Releases](https://github.com/Utterlane/Utterlane/releases/latest) and open it
 to install. If prompted, allow installation from your browser or file manager.
 The release APK will be available after the first signed release is published;
 until then, see [building from source](docs/development.md#build-from-source).
 
 You can also track releases with [Obtainium](https://github.com/ImranR98/Obtainium)
-using the button above, or find `lrq3000/Utterlane` in
+using the button above, or find `Utterlane/Utterlane` in
 [Komi Store](https://github.com/komi-store/komi-store).
 
 ### Store availability
@@ -131,7 +131,7 @@ Read the [privacy policy](PRIVACY_POLICY.md) for permissions and retention detai
 ## Contributing
 
 Bug reports, translations, accessibility feedback, and code are welcome.
-[Open an issue](https://github.com/lrq3000/Utterlane/issues) with your app version,
+[Open an issue](https://github.com/Utterlane/Utterlane/issues) with your app version,
 device, selected model, and steps to reproduce the problem. Remove private
 speech and transcript content from shared logs.
 

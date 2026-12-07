@@ -72,7 +72,7 @@ class SettingsNavigationAndroidTest {
             ui.scrollToText("Free and open-source software, made with love ❤️")
             ui.scrollToText("Stephen Karl Larroque")
             ui.scrollToText("Apache-2.0")
-            ui.scrollToText("github.com/lrq3000/Utterlane")
+            ui.scrollToText("github.com/Utterlane/Utterlane")
             var destination: Intent? = null
             val link = object : ActivityMonitor() {
                 override fun onStartActivity(intent: Intent): ActivityResult? {
@@ -85,7 +85,7 @@ class SettingsNavigationAndroidTest {
             try {
                 ui.click("settings_about_github", scroll = false)
                 instrumentation.waitForIdleSync()
-                assertEquals("https://github.com/lrq3000/Utterlane", destination?.dataString)
+                assertEquals("https://github.com/Utterlane/Utterlane", destination?.dataString)
             } finally { instrumentation.removeMonitor(link) }
             ui.scrollToText("All speech processing happens on your device. Internet access is only needed for model downloads and external links.")
             ui.screenshot("settings-about")
