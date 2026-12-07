@@ -116,6 +116,14 @@ class ModelManager(
 
     /** User-added repository catalogs, persisted so their cards work offline. */
     val groups: StateFlow<List<CustomModelGroup>> = _groups.asStateFlow()
+    private val _filesRevision = MutableStateFlow(0)
+
+    /**
+     * Monotonic revision of installed files and of the active selection. Selectors
+     * key their digest pass on it, so deleting an inactive variant refreshes the
+     * dropdown without re-hashing on every download-progress tick.
+     */
+    val filesRevision: StateFlow<Int> = _filesRevision.asStateFlow()
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.NotStarted)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
     @Volatile private var initialized = false
@@ -219,7 +227,13 @@ class ModelManager(
     }
 
     /** Reflect the *active* selection; a variant download reports through [DownloadState]. */
-    fun checkModelStatus() { _downloadState.value = if (isModelReady()) DownloadState.Ready else DownloadState.NotStarted }
+    fun checkModelStatus() {
+        _downloadState.value = if (isModelReady()) DownloadState.Ready else DownloadState.NotStarted
+        // Single choke point for "installed state may have changed": selection,
+        // publication, deletion and resume all land here, so selectors re-verify
+        // exactly once per real change instead of on every progress tick.
+        _filesRevision.value++
+    }
 
     /** An entry-point resume cannot overwrite a transfer or turn rejected weights into Ready using sizes alone. */
     fun refreshModelStatus() {

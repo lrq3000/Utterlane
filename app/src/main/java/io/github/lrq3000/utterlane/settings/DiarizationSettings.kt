@@ -34,7 +34,9 @@ fun DiarizationSettings(onPickFolder: ((Uri) -> Unit) -> Unit) {
     val explicitId by repository.speakerModelId.collectAsStateWithLifecycle(null)
     val ramBytes = DeviceMemory.totalBytes(app)
     val automatic = SpeakerModelRamp.tierForDevice(ramBytes).model
-    val readiness = rememberQuantReadiness(models, DiarizationModel.quants, readinessRefreshKey(state, selected.id))
+    val revision by models.filesRevision.collectAsStateWithLifecycle()
+    val readiness = rememberQuantReadiness(models, DiarizationModel.quants,
+        readinessRefreshKey(state, selected.id) + ":" + revision)
     var chooseCount by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     fun run(action: suspend () -> Unit) {

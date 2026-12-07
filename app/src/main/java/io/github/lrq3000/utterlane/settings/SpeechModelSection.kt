@@ -38,6 +38,7 @@ internal fun SpeechModelSection() {
     val selected by manager.selected.collectAsStateWithLifecycle()
     val transfer by manager.downloadState.collectAsStateWithLifecycle()
     val groups by manager.groups.collectAsStateWithLifecycle()
+    val revision by manager.filesRevision.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var addOpen by remember { mutableStateOf(false) }
@@ -70,7 +71,7 @@ internal fun SpeechModelSection() {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         ModelFamilies.native.forEach { family ->
             key(family.id) {
-                val readiness = rememberQuantReadiness(manager, family.models, readinessRefreshKey(transfer, selected.id))
+                val readiness = rememberQuantReadiness(manager, family.models, readinessRefreshKey(transfer, selected.id) + ":" + revision)
                 QuantModelCard(
                     title = family.title,
                     models = family.models,
@@ -93,7 +94,7 @@ internal fun SpeechModelSection() {
         }
         groups.forEach { group ->
             key(group.id) {
-                val readiness = rememberQuantReadiness(manager, group.models, readinessRefreshKey(transfer, selected.id))
+                val readiness = rememberQuantReadiness(manager, group.models, readinessRefreshKey(transfer, selected.id) + ":" + revision)
                 QuantModelCard(
                     title = group.title,
                     models = group.models,
