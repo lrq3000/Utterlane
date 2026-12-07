@@ -1,5 +1,7 @@
 # Label decoupling task report — 2026-12-06
 
+> **Consolidated optimization record:** [Utterlane Mobile optimizations](../../performance.md). The bounded-overlap optimization and its evidence now live in Common item 12; this file is retained as the dated task report, including the test sequence and the deferred benchmark plan.
+
 Branch: `fix/label-decoupling`
 Worktree: `C:\git\TranSlander\.worktrees\label-decoupling`
 Base: `main` at `23bcd551` (v2.5.2), created from local refs with no network access
