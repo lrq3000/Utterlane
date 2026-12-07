@@ -17,7 +17,9 @@ class RecognizerManager(
     private val context: Context,
     private val modelManager: ModelManager,
     elapsedMillis: () -> Long = { android.os.SystemClock.elapsedRealtime() },
-    private val backendFactory: (ModelDefinition, String) -> RecognitionBackend = { model, _ -> WorkerRecognitionBackend(context, model) }
+    private val backendFactory: (ModelDefinition, String) -> RecognitionBackend = { model, _ ->
+        WorkerRecognitionBackend(context, model, UtterlaneApp.instance.diarizationModels.selected.value)
+    }
 ) {
     companion object { private const val TAG = "RecognizerManager" }
     private val calls = RecognitionCallQueue()
@@ -387,10 +389,47 @@ class RecognizerManager(
             modelManager.select(model)
         }
     }
+
+    /**
+     * Install (if needed), verify and switch the speech model.
+     *
+     * The transfer deliberately runs before the recognition turn: a multi-hundred
+     * megabyte download must not hold up an active dictation, and a failed
+     * transfer must leave the currently loaded model working. The turn then only
+     * detaches the old backend and persists the new choice.
+     */
+    suspend fun installAndSelect(model: ModelDefinition): Boolean = withContext(Dispatchers.IO) {
+        synchronized(stateLock) {
+            check(sessions.isEmpty() && !MicrophoneSession.hasSessions()) { context.getString(R.string.stream_busy) }
+        }
+        if (!modelManager.install(model)) return@withContext false
+        calls.withTurn {
+            val old = synchronized(stateLock) {
+                check(sessions.isEmpty() && !MicrophoneSession.hasSessions()) { context.getString(R.string.stream_busy) }
+                check(!modelManager.isTransferring) { "A model transfer is running" }
+                detachLocked()
+            }
+            old?.close()
+            modelManager.select(model)
+        }
+        true
+    }
+
+    /** Speaker variants are opened per recording, so no recognition turn is needed. */
+    suspend fun installSpeakerModel(model: ModelDefinition): Boolean = withContext(Dispatchers.IO) {
+        synchronized(stateLock) {
+            check(sessions.isEmpty() && !MicrophoneSession.hasSessions()) { context.getString(R.string.stream_busy) }
+        }
+        UtterlaneApp.instance.diarizationModels.activate(model)
+    }
+
     suspend fun deleteDiarizationModel() = withContext(Dispatchers.IO) {
         calls.withTurn {
             synchronized(stateLock) { check(sessions.isEmpty() && !MicrophoneSession.hasSessions()) { context.getString(R.string.stream_busy) } }
-            UtterlaneApp.instance.diarizationModels.deleteModel()
+            // Delete the active variant only; the slot falls back to its automatic
+            // (RAM-derived) choice, and other downloaded quants stay available.
+            UtterlaneApp.instance.diarizationModels.deleteVariant(
+                UtterlaneApp.instance.diarizationModels.selected.value)
         }
     }
     suspend fun deleteSelectedModel(expectedModelId: String = modelManager.selected.value.id) = withContext(Dispatchers.IO) {
