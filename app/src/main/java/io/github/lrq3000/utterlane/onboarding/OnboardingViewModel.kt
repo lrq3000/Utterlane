@@ -115,6 +115,10 @@ class OnboardingViewModel(
             is OnboardingAction.Monitor -> runOperation { repository.update { it.copy(monitorWanted = action.enabled) } }
             is OnboardingAction.RemoveFolder -> runOperation { services.removeFolder(action.path) }
             is OnboardingAction.Speakers -> runOperation { repository.update { it.copy(speakersWanted = action.enabled) } }
+            is OnboardingAction.InstallSpeaker -> runOperation {
+                check(services.installSpeaker(action.id)) { message(R.string.quant_model_apply_failed) }
+            }
+            OnboardingAction.AutomaticSpeaker -> runOperation { services.useAutomaticSpeaker() }
             OnboardingAction.EnableFloating -> runOperation { services.enableFloating() }
             is OnboardingAction.Download -> startTransfer(action.speakers)
             OnboardingAction.Skip -> skip()

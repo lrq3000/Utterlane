@@ -578,6 +578,11 @@ private fun SettingsScreen(
                     )
                 }
 
+                // Every native quant and every user-added repository, in one card
+                // each. The active model's own controls stay above; these cards
+                // choose which variant is active.
+                SpeechModelSection()
+
                 val context = LocalContext.current
                 Text(
                     text = when {
@@ -1050,6 +1055,8 @@ fun ModelSettingItem(
                             ModelManager.ErrorType.MISSING_FILE -> stringResource(R.string.model_error_missing_file, downloadState.details ?: "")
                             ModelManager.ErrorType.FOLDER_ACCESS -> stringResource(R.string.model_error_folder_access)
                             ModelManager.ErrorType.STORAGE -> stringResource(R.string.model_error_storage)
+                            ModelManager.ErrorType.ARCHITECTURE ->
+                                stringResource(R.string.quant_model_architecture_error, downloadState.details.orEmpty())
                             ModelManager.ErrorType.UNKNOWN -> stringResource(R.string.model_error, downloadState.details ?: "")
                         }
                     )

@@ -43,6 +43,9 @@ sealed interface OnboardingAction {
     data object CancelDownload : OnboardingAction
     data class Import(val speakers: Boolean) : OnboardingAction
     data class SelectModel(val id: String) : OnboardingAction
+    /** Install (if needed), verify and enable one speaker quantization. */
+    data class InstallSpeaker(val id: String) : OnboardingAction
+    data object AutomaticSpeaker : OnboardingAction
     data class Appearance(val mode: String) : OnboardingAction
     data class Monitor(val enabled: Boolean) : OnboardingAction
     data class Speakers(val enabled: Boolean) : OnboardingAction
