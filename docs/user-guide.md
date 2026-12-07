@@ -288,6 +288,30 @@ device memory. Missing companions are not downloaded automatically. TTS/music
 models cannot be used for speech input. See the
 [developer guide](development.md#custom-models) for supported formats and behavior.
 
+### Add a model from Hugging Face
+
+**Settings → Speech recognition → Add model from Hugging Face** imports a whole
+GGUF repository as one model with one quantization per file.
+
+1. Paste a repository link such as `https://huggingface.co/owner/repository` and
+   choose **Preview**.
+2. Check the model name, the license the repository states, the variants, their
+   sizes, and any file that was refused with its reason.
+3. Choose **Add model**. Nothing is downloaded yet.
+4. On the new card, choose a quantization and use **Download and use**. The file
+   is checked against the published SHA-256 and its GGUF architecture before it
+   can become active.
+
+Only `https://huggingface.co` links are accepted. A repository that requires
+access approval, or a file without a published SHA-256, is refused instead of
+being downloaded unverified: this build has no token field. The app caps a
+repository at 16 files, 3 GB per file and 8 GB in total, and accepts only the
+Parakeet/Nemotron speech architectures it can actually run. Removing the model
+deletes only that repository's files; built-in models are untouched. After the
+import, the preview is stored locally, so the card and its readiness states keep
+working offline.
+
+
 ## Settings from the dictation dialog
 
 Tap the gear to the right of **Listening — speak now**. The same Utterlane dialog is used by the keyboard mic, floating mic, accessibility shortcut, and onboarding practice mic. While the microphone is listening, **Keep recording** closes the warning, and **Stop and discard** stops the microphone, discards the current recording, and opens Settings. Text already inserted stays in its original editor or practice field.

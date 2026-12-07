@@ -92,6 +92,9 @@ class DiarizationFixtureAndroidTest {
         val count = args.getString("speakers", "0").toInt().also { require(it in 0..8) }
         val enabled = args.getString("diarization", "true").toBooleanStrict()
         val repeats = args.getString("repeats", "1").toInt().also { require(it in 1..8) }
+        // Which speaker weights to open. Defaults to the reference Q8_0 so existing
+        // evidence stays comparable; a quant selection passes its own absolute path.
+        val speakerModelPath = args.getString("speaker_model_path", "/sdcard/Download/Nemotron-3-Diarization.q8_0.gguf")
         val sourceTag = args.getString("asr_source_tag")?.also {
             require(it.matches(Regex("[a-zA-Z0-9_-]+")) && it != tag)
         }
@@ -150,7 +153,7 @@ class DiarizationFixtureAndroidTest {
         }
         val speaker = if (enabled && count != 1) {
             val start = SystemClock.elapsedRealtime()
-            CrispSpeakerStream("/sdcard/Download/Nemotron-3-Diarization.q8_0.gguf", options) { units, stage ->
+            CrispSpeakerStream(speakerModelPath, options) { units, stage ->
                 val now = SystemClock.elapsedRealtimeNanos()
                 val elapsed = now - stageStarted
                 nativeStageNanos[stage] = (nativeStageNanos[stage] ?: 0L) + elapsed
@@ -179,6 +182,9 @@ class DiarizationFixtureAndroidTest {
             override fun close() { speaker?.close() }
         }
         val processor = if (enabled) DiarizedWindowProcessor(backend, observed, count, options = options) else null
+        // Label evidence: distinct speaker indices the native stream actually assigned
+        // to ASR words. -1 (UNLABELED) is never counted as a label.
+        val speakersSeen = sortedSetOf<Int>()
         val store = TranscriptStore(File(app.cacheDir, "fixture-${System.nanoTime()}.txt"))
         val session = TranscriptionSession(store, StreamingCorrections(emptyList()), {}, decode = { window ->
             words.appendText(JSONObject().put("window", windowIndex).put("start", window.startSample).put("owned_start", window.ownedStart).put("owned_end", window.ownedEnd).toString() + "\n")
@@ -193,7 +199,7 @@ class DiarizationFixtureAndroidTest {
             owned = end; windowIndex++
         }, decodeSpeakers = processor?.let { p -> { window ->
             words.appendText(JSONObject().put("window", windowIndex).put("start", window.startSample).put("owned_start", window.ownedStart).put("owned_end", window.ownedEnd).toString() + "\n")
-            p.process(window)
+            p.process(window).also { spans -> spans.forEach { span -> if (span.speaker >= 0) speakersSeen += span.speaker } }
         } }, options = options, finishSpeakers = processor?.let { p -> { p.finish() } })
         val started = SystemClock.elapsedRealtime()
         var accepted = 0L
@@ -223,7 +229,15 @@ class DiarizationFixtureAndroidTest {
             }.toString(2))
             assertEquals(accepted, owned)
             if (enabled && count != 1) { assertEquals(accepted, fed); assertTrue(nativeCalls > 0) }
-            android.util.Log.i("DiarizationFixture", "$fixture $tag: samples=$accepted forwards=$nativeCalls elapsed=${SystemClock.elapsedRealtime() - started}ms")
+            // A two-speaker fixture must actually receive two distinct labels from the
+            // speaker weights under test; "it loaded" alone is not labeling evidence.
+            if (enabled && count != 1) {
+                File(directory, "${fixture}_speakers_$tag.json").writeText(JSONArray(speakersSeen.toList()).toString())
+                if (fixture == "test-2-speakers-french-3-turns") {
+                    assertTrue("Expected at least two speaker labels, got $speakersSeen", speakersSeen.size >= 2)
+                }
+            }
+            android.util.Log.i("DiarizationFixture", "$fixture $tag: samples=$accepted forwards=$nativeCalls speakers=$speakersSeen elapsed=${SystemClock.elapsedRealtime() - started}ms")
         } finally { session.close(); processor?.close(); native.close(); frames.close(); store.dispose() }
     }
 

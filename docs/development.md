@@ -280,15 +280,58 @@ See the [custom-model import steps](user-guide.md#custom-models).
 
 ### Speaker diarization
 
-Speaker labels use the separate NVIDIA Nemotron-3-Diarization model (107 MB).
-Diarization works alongside the original ONNX Parakeet v3; no migration or
-replacement download of that speech model is needed.
+Speaker labels use the separate NVIDIA Nemotron-3-Diarization model. Diarization
+works alongside the original ONNX Parakeet v3; no migration or replacement
+download of that speech model is needed.
 
 A specified speaker count constrains persistent output identities using all
 native-channel evidence; it does not force nonexistent speakers or perform an
 offline global re-clustering pass. Fixed-one mode bypasses native diarization.
 Speaker IDs belong to one recording, and uncertain speech can be labeled
 **Unknown speaker**. Settings changes take effect on the next recording.
+
+#### Speaker quantization ladder
+
+The speaker model ships as one card listing every passing quantization of the
+same checkpoint. The ladder was measured end to end on a 70.8 s two-speaker
+fixture; q2_k confused speakers on 36 of 132 words and is not offered.
+
+| Quant | Bytes | Status |
+| --- | --- | --- |
+| q3_k | 48,549,184 | passing |
+| iq4_xs | 58,463,296 | passing |
+| iq4_nl | 61,513,792 | passing |
+| q4_0 | 61,513,792 | passing |
+| q4_k | 61,513,792 | passing |
+| q4_1 | 67,614,784 | passing |
+| q5_0 | 73,715,776 | passing |
+| q5_k | 73,715,776 | passing |
+| q5_1 | 79,816,768 | passing |
+| q6_k | 86,680,384 | passing |
+| q8_0 (upstream NVIDIA) | 107,012,128 | reference |
+
+The ladder artifacts live in
+[lrq3000/Nemotron-3-Diarization-GGUF](https://huggingface.co/lrq3000/Nemotron-3-Diarization-GGUF);
+their sizes and SHA-256 digests are pinned in `asr/DiarizationModel.kt`. The
+Q8_0 slot keeps NVIDIA's official upstream artifact and the original
+`nemotron-diarization` id, so an existing installation keeps working at
+`models/nemotron-diarization` without a re-download. Each other quant installs
+into its own `models/nemotron-diarization-<quant>` directory, so switching
+variants never overwrites the file in use.
+
+The automatic variant follows device RAM: below 8 GB q3_k, 8 GB up to below
+12 GB q4_k, 12 GB up to below 16 GB q5_k, 16 GB or more Q8_0. The comparison
+allows a 10 % kernel reserve, because `ActivityManager.MemoryInfo.totalMem`
+reports 7.4–7.8 GB on an 8 GB phone. Total memory is read once per process
+(`util/DeviceMemory.kt`). An explicit choice is stored in DataStore under
+`speaker_model` and always overrides the automatic one until the user restores
+the automatic choice. A stored id that is no longer offered degrades to the
+automatic variant instead of failing.
+
+Downloads are two-phase: the file is transferred into its own directory and
+digest-verified while the current variant stays active, and only then does it
+become the selection. A failed or cancelled transfer leaves speaker labeling on
+the variant that already worked.
 
 Streaming labels are emitted at the existing audio segment boundaries, with
 lookahead and additional inference work. Device throughput determines whether
@@ -306,6 +349,51 @@ checked source adaptation in `tools/native_stream_options.py` adds context
 controls, genuine completed-work callbacks, and an explicit failure status.
 Opaque native operations retain configurable fallback budgets. See
 [recovery QA](qa/diarization-recovery.md) for acoustic evidence and limitations.
+
+### User-added models from Hugging Face
+
+Settings → Speech → **Add model from Hugging Face** resolves a repository card
+and stores its GGUF files as one model with one quant per file. The feature is
+Settings-only by design: the onboarding wizard keeps its short list.
+
+The Hub access lives in `hub/` and depends on the already pinned OkHttp:
+
+- `HubUrl` accepts only `https://huggingface.co/owner/repository` links
+  (optionally a `/tree`, `/blob` or `/resolve` page link) and rejects other
+  hosts, schemes, credentials, ports and site routes.
+- `HubResponseParser` reads `?blobs=true` defensively. A file without a
+  published LFS SHA-256 is kept with a null digest and refused by the import
+  policy rather than downloaded unverified.
+- `HuggingFaceHub` follows redirects explicitly so every hop stays on a
+  Hugging Face host, retries 429/5xx at most twice, and sends no token. This
+  build has no field for one, so gated repositories are reported as gated.
+- `HubImportPolicy` caps a repository at 16 variants, 3 GB per file and 8 GB in
+  total.
+
+The repository id, license, revision and the full parsed catalog (quant name,
+file name, size, digest, revision-pinned URL) are persisted under
+`models/groups/<id>.properties`, so the card, its readiness states and the
+download URLs keep working with no network afterwards. A damaged or hand-edited
+record fails closed and is ignored.
+
+A downloaded repository file must be a readable GGUF whose
+`general.architecture` this app can run before it may be published:
+`asr/GgufHeader.kt` reads only that key with bounded counts, lengths and
+file-length checks. The allowlist is the Parakeet/Nemotron speech families the
+app actually ships a backend for; anything else is refused by name and the
+downloaded bytes are reclaimed. Legacy single-file folder imports are unchanged:
+the user picked that exact file and the loader reports its own error.
+
+User-added models appear in the same Speech list as native ones, marked
+**User-added**, and removing one only deletes directories derived from that
+group's id. Native catalog directories have stable ids that never start with a
+`custom-` group id.
+
+The emulator validation for this feature used LDPlayer (Android 9, API 28,
+x86_64 with ARM translation) with independently SHA-256-verified weights pushed
+to the guest; **LDPlayer ARM translation is valid for functional checks only**,
+and its timings are emulator timings, not phone performance.
+
 
 ## Distribution and project identity
 
