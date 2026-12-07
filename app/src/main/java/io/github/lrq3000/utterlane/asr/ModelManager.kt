@@ -232,7 +232,8 @@ class ModelManager(
         // Single choke point for "installed state may have changed": selection,
         // publication, deletion and resume all land here, so selectors re-verify
         // exactly once per real change instead of on every progress tick.
-        _filesRevision.value++
+        // update() is atomic: status is also recomputed from IO and cancellation paths.
+        _filesRevision.update { it + 1 }
     }
 
     /** An entry-point resume cannot overwrite a transfer or turn rejected weights into Ready using sizes alone. */
