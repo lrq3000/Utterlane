@@ -41,7 +41,7 @@ Utterlane is a free, open-source offline voice-typing and audio-transcription ap
 - **Streaming text as you speak:** receive completed speech segments while recording continues.
 - **Record directly in the app:** the Blue Notebook home screen brings recording,
   local audio-file loading, audio history and transcripts together.
-- **Blazingly fast:** When you stop speaking, the transcription is already done. That's because of clever optimizations, one of which being to start transcribing in the background, and careful memory handling between transcription and audio recording allows to concurrently do both with no performance hit.
+- **Utterly optimized:** When you stop speaking, the transcription is often already done. That's because of unique clever optimizations, allowing to start recording before the model is fully loaded, and careful workload and memory handling between transcription and audio recording allows to concurrently do both with no performance hit.
 - **Offline model choice:** Fresh setup preselects Moondream Parakeet Redux Q2_0 (~217 MB), Ultra Q4, or Ultra Q8 according to the device’s total RAM. Compact Redux TQ1 (~159 MB) and NVIDIA Parakeet v3 remain available. Utterlane also imports compatible custom CrispASR models (for example R2T2).
 - **Reliable, robust:** Hardened recording and transcription that leaves no room for failure. Worst case scenario, voice recordings history with autopruning allows you to always recover from a failed transcription.
 - **Works across apps:** use a keyboard mic, accessibility button, or floating mic.
@@ -49,6 +49,7 @@ Utterlane is a free, open-source offline voice-typing and audio-transcription ap
 - **Audio-file transcription:** share or open vocal memos and recordings, or monitor a folder for new audio.
 - **Personalize your results:** add word corrections and optional speaker labels.
 - **Real-time meetings transcripts:** Optional streaming speakers diarization with auto detection of the speakers count allows to transcribe meetings in real-time.
+- **Future-proof:** We are not tied to any specific model: our architecture is modular, our optimizations are at the system-level and hence transferable to most other models, and we use the incredible CrispASR engine that supports a myriad of ASR/STT models. Even if the app does not get updated, the CrispASR engine can be independently updated and any model it supports can be loaded with just a HuggingFace URL or from a local file.
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Utterlane Settings in English, with recognition model and microphone options" width="300">
