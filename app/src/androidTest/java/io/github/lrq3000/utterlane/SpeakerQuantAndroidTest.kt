@@ -49,6 +49,23 @@ class SpeakerQuantAndroidTest {
             .put("explicit_preference", app.settingsRepository.speakerModelId.first() ?: JSONObject.NULL))
     }
 
+    @Test fun theHubClientResolvesARealRepositoryCard() = runBlocking {
+        // Live endpoint check for the emulator batch: no interceptor, real redirects.
+        val repository = app.hub.repository("cstr/parakeet-ultra-GGUF")
+        assertEquals("cstr/parakeet-ultra-GGUF", repository.id)
+        assertEquals("cc-by-4.0", repository.license)
+        val q8 = repository.files.first { it.name == "parakeet-ultra-q8_0.gguf" }
+        assertEquals(674342400L, q8.bytes)
+        assertEquals("ebf1186c3dc7e77f71877a5380a73e39d5c0aaf5cb55e65e56b077b1b2aacef1", q8.sha256)
+        val selection = io.github.lrq3000.utterlane.hub.HubImportPolicy.select(repository)
+        assertTrue(selection.canImport)
+        assertTrue(selection.usable.any { it.name == "parakeet-ultra-q4_k.gguf" })
+        evidence("hub-card", JSONObject()
+            .put("repository", repository.id).put("license", repository.license ?: JSONObject.NULL)
+            .put("revision", repository.revision).put("gguf_files", repository.files.size)
+            .put("importable", selection.usable.size))
+    }
+
     @Test fun aNewQuantDownloadsVerifiesAndBecomesActive() = runBlocking {
         val manager = app.diarizationModels
         manager.initializeSelection()

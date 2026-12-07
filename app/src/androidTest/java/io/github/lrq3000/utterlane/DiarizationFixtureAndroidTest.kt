@@ -217,7 +217,8 @@ class DiarizationFixtureAndroidTest {
             }
             session.finish()
             recorded?.requireConsumed()
-            File(directory, "${fixture}_transcript_$tag.txt").writeText(store.file.readText())
+            val transcript = store.file.readText()
+            File(directory, "${fixture}_transcript_$tag.txt").writeText(transcript)
             File(directory, "$fixture.summary.json").writeText(JSONObject().apply {
                 put("options", JSONObject(options.toMap())); put("diarization", enabled); put("speakers", count)
                 put("samples", accepted); put("processed_samples", owned); put("fed_to_speakers", fed)
@@ -226,17 +227,25 @@ class DiarizationFixtureAndroidTest {
                 put("asr_source_tag", sourceTag ?: JSONObject.NULL)
                 put("native_stage_ms", JSONObject(nativeStageNanos.mapValues { it.value / 1_000_000.0 }))
                 put("native_forward_ms", JSONArray(forwardMillis))
+                put("speaker_model_path", speakerModelPath)
+                put("speaker_indices", JSONArray(speakersSeen.toList()))
             }.toString(2))
-            assertEquals(accepted, owned)
-            if (enabled && count != 1) { assertEquals(accepted, fed); assertTrue(nativeCalls > 0) }
-            // A two-speaker fixture must actually receive two distinct labels from the
-            // speaker weights under test; "it loaded" alone is not labeling evidence.
+            // Evidence above is written before any assertion, so a strict-count
+            // failure still leaves the labels and transcript for inspection.
             if (enabled && count != 1) {
                 File(directory, "${fixture}_speakers_$tag.json").writeText(JSONArray(speakersSeen.toList()).toString())
                 if (fixture == "test-2-speakers-french-3-turns") {
-                    assertTrue("Expected at least two speaker labels, got $speakersSeen", speakersSeen.size >= 2)
+                    // The app renders each span with its speaker label; two distinct
+                    // labels in the transcript are direct evidence that the weights
+                    // under test discriminated both speakers.
+                    assertTrue("Expected at least two speaker labels, got $speakersSeen\n$transcript",
+                        speakersSeen.size >= 2)
+                    assertTrue("Missing Speaker 1 label\n$transcript", transcript.contains("Speaker 1"))
+                    assertTrue("Missing Speaker 2 label\n$transcript", transcript.contains("Speaker 2"))
                 }
             }
+            assertEquals(accepted, owned)
+            if (enabled && count != 1) { assertEquals(accepted, fed); assertTrue(nativeCalls > 0) }
             android.util.Log.i("DiarizationFixture", "$fixture $tag: samples=$accepted forwards=$nativeCalls speakers=$speakersSeen elapsed=${SystemClock.elapsedRealtime() - started}ms")
         } finally { session.close(); processor?.close(); native.close(); frames.close(); store.dispose() }
     }
