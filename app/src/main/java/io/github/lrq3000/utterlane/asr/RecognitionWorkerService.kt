@@ -144,16 +144,22 @@ class RecognitionWorkerService : Service() {
         require(id > 0 && count in 0..8)
         val options = OptionsCodec.fromBundle(requireNotNull(data.getBundle("options")))
         val window = AudioWindow(readPcm(data), data.getLong("start"), data.getLong("ownedStart"), data.getLong("ownedEnd"), data.getBoolean("final"))
+        // The main process resolves the selected speaker variant and passes it with
+        // the request; a worker from an older build still falls back to Q8_0.
+        val speakerDirectory = data.getString("speakerModel") ?: DiarizationModel.definition.relativeDirectory
+        val speakerBytes = if (data.containsKey("speakerBytes")) data.getLong("speakerBytes")
+            else DiarizationModel.definition.downloadBytes
         return ResultSpanCodec.toBundle(withSpeakerCapacity(id, speakerSessions.keys,
-            { checkNotNull(backend).decodePlainWindow(window, textOnly) }) { speakerWindow(id, count, options, window) })
+            { checkNotNull(backend).decodePlainWindow(window, textOnly) }) { speakerWindow(id, count, options, window, speakerDirectory, speakerBytes) })
     }
 
-    private fun speakerWindow(id: Long, count: Int, options: RuntimeOptions, window: AudioWindow): List<SpeechSpan> {
+    private fun speakerWindow(id: Long, count: Int, options: RuntimeOptions, window: AudioWindow,
+        speakerDirectory: String, speakerBytes: Long): List<SpeechSpan> {
         val session = speakerSessions[id] ?: run {
             val recognizer = checkNotNull(backend)
             val stream = speakerStream(count) {
-                val path = File(filesDir, "${DiarizationModel.definition.relativeDirectory}/model.gguf")
-                check(path.isFile && path.length() == DiarizationModel.definition.downloadBytes) { "Download the speaker diarization model in Settings first" }
+                val path = File(filesDir, "$speakerDirectory/model.gguf")
+                check(path.isFile && path.length() == speakerBytes) { "Download the speaker diarization model in Settings first" }
                 ObservedSpeakerStream(path.absolutePath, options)
             }
             SpeakerSession(DiarizedWindowProcessor(recognizer, stream, count, textOnly, options) { failure ->

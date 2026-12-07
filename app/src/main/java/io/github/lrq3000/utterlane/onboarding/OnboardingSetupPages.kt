@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.lrq3000.utterlane.R
+import io.github.lrq3000.utterlane.settings.QuantModelCard
 import io.github.lrq3000.utterlane.ui.theme.LocalBrandPalette
 
 @Composable
@@ -221,6 +222,7 @@ internal fun FolderSetupPage(page: OnboardingPage, state: OnboardingUiState, act
 @Composable
 internal fun SpeakerSetupPage(page: OnboardingPage, state: OnboardingUiState, action: (OnboardingAction) -> Unit) {
     val palette = LocalBrandPalette.current
+    val device = state.device
     OnboardingHeading(page)
     SetupSwitch(R.string.diarization_enable, R.string.onboarding_speakers_help, state.progress.speakersWanted, !state.busy) { action(OnboardingAction.Speakers(it)) }
     Spacer(Modifier.height(12.dp))
@@ -235,40 +237,55 @@ internal fun SpeakerSetupPage(page: OnboardingPage, state: OnboardingUiState, ac
             }
         }
     }
-    if (state.device.preferences.speakerCount == 1) OnboardingNote(stringResource(R.string.onboarding_speaker_single))
-    OnboardingNote(if (state.device.preferences.speakerCount == 0) stringResource(R.string.onboarding_speaker_note)
-        else stringResource(R.string.onboarding_speaker_note_fixed, state.device.preferences.speakerCount), Icons.Default.PeopleOutline)
+    if (device.preferences.speakerCount == 1) OnboardingNote(stringResource(R.string.onboarding_speaker_single))
+    OnboardingNote(if (device.preferences.speakerCount == 0) stringResource(R.string.onboarding_speaker_note)
+        else stringResource(R.string.onboarding_speaker_note_fixed, device.preferences.speakerCount), Icons.Default.PeopleOutline)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpeakerModelCard(state: OnboardingUiState, action: (OnboardingAction) -> Unit) {
-    val transfer = state.device.speakerTransfer
+    val device = state.device
     OnboardingCard {
         Text(stringResource(R.string.speaker_model_heading), style = MaterialTheme.typography.titleMedium)
-        TransferDetails(transfer, state.device.speakerBytes)
-        when {
-            transfer.active -> TextButton(onClick = { action(OnboardingAction.CancelDownload) }) {
-                Text(stringResource(R.string.action_cancel))
-            }
-            transfer.phase == TransferPhase.READY -> Text(stringResource(R.string.onboarding_speaker_model_ready),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> {
-                Text(stringResource(if (state.device.preferences.speakerCount == 1) R.string.onboarding_speaker_model_for_conversations
-                    else R.string.onboarding_speaker_model_recommendation), style = MaterialTheme.typography.bodyMedium)
-                if (state.speakerModelNeeded) Text(stringResource(R.string.onboarding_speaker_model_needed),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { action(OnboardingAction.Download(true)) }, enabled = !state.busy,
-                        modifier = Modifier.testTag("onboarding_speaker_model_download")) {
-                        Text(stringResource(if (transfer.phase == TransferPhase.ERROR && transfer.progress > 0)
-                            R.string.onboarding_speaker_resume_download else R.string.onboarding_speaker_download))
-                    }
-                    TextButton(onClick = { action(OnboardingAction.Import(true)) }, enabled = !state.busy) {
-                        Text(stringResource(R.string.action_load_local))
-                    }
-                }
+        Text(stringResource(R.string.speaker_quant_help), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        // The same selector used in Settings, so a user meets one control, not two.
+        QuantModelCard(
+            title = stringResource(R.string.speaker_quant_title),
+            models = io.github.lrq3000.utterlane.asr.DiarizationModel.quants,
+            activeId = device.speakerModelId,
+            readiness = device.speakerReadiness,
+            transfer = state.device.speakerTransfer.toDownloadState(),
+            tag = "onboarding_speaker",
+            subtitle = stringResource(R.string.quant_model_license,
+                io.github.lrq3000.utterlane.asr.DiarizationModel.LICENSE),
+            automaticId = device.speakerAutomaticId,
+            automaticReason = io.github.lrq3000.utterlane.asr.SpeakerModelRamp.describe(device.ramBytes),
+            enabled = !state.busy,
+            onApply = { model -> action(OnboardingAction.InstallSpeaker(model.id)) },
+            onCancel = { action(OnboardingAction.CancelDownload) },
+            onUseAutomatic = ({ action(OnboardingAction.AutomaticSpeaker) }).takeIf { device.speakerExplicitId != null }
+        )
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { action(OnboardingAction.Import(true)) }, enabled = !state.busy) {
+                Text(stringResource(R.string.action_load_local))
             }
         }
+        if (state.speakerModelNeeded) Text(stringResource(R.string.onboarding_speaker_model_needed),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** The wizard owns its own transfer type; the shared card speaks ModelManager's. */
+private fun OnboardingTransfer.toDownloadState(): io.github.lrq3000.utterlane.asr.ModelManager.DownloadState = when (phase) {
+    TransferPhase.DOWNLOADING -> io.github.lrq3000.utterlane.asr.ModelManager.DownloadState.Downloading(progress, connecting)
+    TransferPhase.IMPORTING -> io.github.lrq3000.utterlane.asr.ModelManager.DownloadState.Copying(progress)
+    TransferPhase.VERIFYING -> io.github.lrq3000.utterlane.asr.ModelManager.DownloadState.Extracting
+    TransferPhase.READY -> io.github.lrq3000.utterlane.asr.ModelManager.DownloadState.Ready
+    TransferPhase.ERROR -> io.github.lrq3000.utterlane.asr.ModelManager.DownloadState.Error(
+        io.github.lrq3000.utterlane.asr.ModelManager.ErrorType.UNKNOWN, error, progress)
+    TransferPhase.IDLE -> io.github.lrq3000.utterlane.asr.ModelManager.DownloadState.NotStarted
 }

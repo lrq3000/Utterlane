@@ -16,7 +16,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Bounded IPC and configurable progress budgets; close() never waits for native inference. */
-class WorkerRecognitionBackend(context: Context, private val model: ModelDefinition) : RecognitionBackend {
+class WorkerRecognitionBackend(
+    context: Context,
+    private val model: ModelDefinition,
+    /** Speaker variant the user selected; resolved by the main process, opened by the worker. */
+    private val speakerModel: ModelDefinition = DiarizationModel.definition,
+) : RecognitionBackend {
     private val context = context.applicationContext
     private val closed = AtomicBoolean(false)
     private val bound = AtomicBoolean(false)
@@ -109,6 +114,10 @@ class WorkerRecognitionBackend(context: Context, private val model: ModelDefinit
             putLong("session", sessionId); putInt("count", count); putLong("start", window.startSample)
             putLong("ownedStart", window.ownedStart); putLong("ownedEnd", window.ownedEnd); putBoolean("final", window.isFinal)
             putBundle("options", OptionsCodec.toBundle(options))
+            // The worker process never reads preferences: it is told exactly which
+            // verified variant to open for this recording.
+            putString("speakerModel", speakerModel.relativeDirectory)
+            putLong("speakerBytes", speakerModel.downloadBytes)
         }, snapshot.inferenceStallSeconds, snapshot.absoluteOperationSeconds)
         return ResultSpanCodec.fromBundle(result)
     }

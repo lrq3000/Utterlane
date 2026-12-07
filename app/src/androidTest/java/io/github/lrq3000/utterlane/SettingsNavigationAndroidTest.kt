@@ -14,6 +14,8 @@ import io.github.lrq3000.utterlane.asr.ModelArtifact
 import io.github.lrq3000.utterlane.asr.ModelBackend
 import io.github.lrq3000.utterlane.asr.ModelDefinition
 import io.github.lrq3000.utterlane.asr.ModelManager
+import io.github.lrq3000.utterlane.asr.ModelSlot
+import io.github.lrq3000.utterlane.asr.ModelSlotPreference
 import io.github.lrq3000.utterlane.settings.SettingsActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -114,7 +116,7 @@ class SettingsNavigationAndroidTest {
             ui.click("open_speaker_settings", scroll = false)
             speakerSettings = checkNotNull(monitor.waitForActivityWithTimeout(5000))
             ui.node("settings_page_speakers").recycle()
-            ui.scrollTo("speaker_model_download")
+            ui.scrollTo("quant_apply_speaker")
             ui.scrollTo("speaker_model_import")
             assertFalse("A recovery shortcut must not expose Home tabs that could discard the file", ui.hasNode("home_navigation"))
             assertFalse(app.diarizationModels.isTransferring)
@@ -132,7 +134,7 @@ class SettingsNavigationAndroidTest {
     @Test fun refreshingSpeakerModelStatusDoesNotMakeRejectedWeightsLookReady(): Unit = runBlocking {
         val definition = ModelDefinition("qa-speaker-${System.nanoTime()}", "Test speaker model", ModelBackend.CRISP,
             listOf(ModelArtifact("https://example.invalid/model.gguf", "model.gguf", 4, "0".repeat(64))))
-        val manager = ModelManager(app, fixedModel = definition)
+        val manager = ModelManager(app, slot = ModelSlot(listOf(definition), definition, ModelSlotPreference.SPEECH))
         val folder = manager.directory()
         try {
             folder.mkdirs()

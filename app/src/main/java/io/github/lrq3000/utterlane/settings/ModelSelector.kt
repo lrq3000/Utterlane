@@ -15,6 +15,7 @@ import io.github.lrq3000.utterlane.R
 import io.github.lrq3000.utterlane.UtterlaneApp
 import io.github.lrq3000.utterlane.asr.ModelCatalog
 import io.github.lrq3000.utterlane.asr.ModelBackend
+import io.github.lrq3000.utterlane.asr.ModelFamilies
 import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,12 +24,16 @@ import android.net.Uri
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ModelSelector(openRequested: Boolean = false, onOpenHandled: () -> Unit = {}) {
+fun ModelSelector(openRequested: Boolean = false, onOpenHandled: () -> Unit = {}, excludedIds: Set<String> = emptySet()) {
     val app = UtterlaneApp.instance
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val selected by app.modelManager.selected.collectAsStateWithLifecycle()
     val custom by app.modelManager.customModels.collectAsStateWithLifecycle()
+    val groups by app.modelManager.groups.collectAsStateWithLifecycle()
+    // Variants owned by a family card or a user-added card are hidden here: two
+    // controls for one model would disagree about which quant is selected.
+    val hidden = excludedIds + ModelFamilies.cardIds + groups.flatMap { group -> group.models.map { it.id } }
     var choose by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openRequested) {
         if (openRequested) { choose = true; onOpenHandled() }
@@ -58,7 +63,9 @@ fun ModelSelector(openRequested: Boolean = false, onOpenHandled: () -> Unit = {}
     if (choose) AlertDialog(onDismissRequest = { choose = false }, title = { Text(stringResource(R.string.model_choose)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                (ModelCatalog.models + custom).forEach { model ->
+                // Variants shown by a family card or a user-added card are excluded:
+                // two controls for one model would disagree about the selected quant.
+                (ModelCatalog.models.filterNot { it.id in hidden } + custom.filterNot { it.id in hidden }).forEach { model ->
                     TextButton(onClick = {
                         scope.launch {
                             try { app.recognizerManager.selectModel(model); choose = false }

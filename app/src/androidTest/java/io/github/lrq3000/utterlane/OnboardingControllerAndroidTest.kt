@@ -17,6 +17,8 @@ import io.github.lrq3000.utterlane.asr.ModelArtifact
 import io.github.lrq3000.utterlane.asr.ModelBackend
 import io.github.lrq3000.utterlane.asr.ModelDefinition
 import io.github.lrq3000.utterlane.asr.ModelManager
+import io.github.lrq3000.utterlane.asr.ModelSlot
+import io.github.lrq3000.utterlane.asr.ModelSlotPreference
 import io.github.lrq3000.utterlane.onboarding.*
 import io.github.lrq3000.utterlane.ui.RecordingPanel
 import io.github.lrq3000.utterlane.ui.WaveformButton
@@ -242,7 +244,7 @@ class OnboardingControllerAndroidTest {
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         val definition = ModelDefinition("onboarding-retry-${UUID.randomUUID()}", "Retry fixture", ModelBackend.CRISP,
             listOf(ModelArtifact("https://onboarding-retry.invalid/model.gguf", "model.gguf", bytes.size.toLong(), hash)))
-        val manager = ModelManager(app, client, definition)
+        val manager = ModelManager(app, client, ModelSlot(listOf(definition), definition, ModelSlotPreference.SPEECH))
         try {
             services.speechManager = manager
             services.device.value = services.device.value.copy(speechTransfer = OnboardingTransfer())
@@ -273,12 +275,12 @@ class OnboardingControllerAndroidTest {
     @Test fun speakerModelCanBeDownloadedOnTheLabelingPageWithLabelsOff(): Unit = runBlocking {
         services.speakerDownloadOnTransfer = true
         withScreen(OnboardingStep.SPEAKERS) {
-            ui.scrollTo("onboarding_speaker_model_download")
-            ui.click("onboarding_speaker_model_download")
+            ui.scrollTo("quant_apply_onboarding_speaker")
+            ui.click("quant_apply_onboarding_speaker", scroll = false)
             val downloaded = withTimeout(5000) { model.state.first { !it.busy && it.device.speakerTransfer.phase == TransferPhase.READY } }
             assertEquals(OnboardingStep.SPEAKERS, downloaded.step)
             assertFalse(downloaded.progress.speakersWanted)
-            ui.scrollToText(app.getString(R.string.onboarding_installed))
+            ui.scrollToText(app.getString(R.string.quant_model_action_in_use))
             ui.clickText(app.getString(R.string.onboarding_continue))
             withTimeout(5000) { model.state.first { !it.busy && it.step == OnboardingStep.VOICE_TRIAL } }
             assertFalse(services.speakersEnabled.value)
@@ -319,9 +321,9 @@ class OnboardingControllerAndroidTest {
         withScreen(OnboardingStep.SPEAKERS) {
             instrumentation.runOnMainSync { model.startTransfer(true, Uri.parse("content://fixture/missing-model")) }
             withTimeout(5000) { model.state.first { !it.busy && it.transfer.phase == TransferPhase.ERROR } }
-            ui.scrollTo("onboarding_speaker_model_download")
+            ui.scrollTo("quant_apply_onboarding_speaker")
             assertTrue("Do not present a network request as a retry of the local import",
-                ui.hasVisibleText(app.getString(R.string.onboarding_speaker_download)))
+                ui.hasVisibleText(app.getString(R.string.quant_model_action_download)))
         }
     }
 
@@ -473,6 +475,15 @@ class OnboardingControllerAndroidTest {
             else -> verification.await()
         }
         override fun cancelTransfer(speakers: Boolean) = Unit
+        override suspend fun installSpeaker(id: String): Boolean {
+            device.value = device.value.copy(
+                speakerModelId = id, speakerExplicitId = id,
+                speakerTransfer = OnboardingTransfer(TransferPhase.READY, 100))
+            return true
+        }
+        override suspend fun useAutomaticSpeaker() {
+            device.value = device.value.copy(speakerExplicitId = null)
+        }
         override suspend fun setTheme(mode: String) {
             device.value = device.value.copy(preferences = device.value.preferences.copy(theme = mode, previouslyConfigured = true))
         }

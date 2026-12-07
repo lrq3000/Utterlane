@@ -43,7 +43,8 @@ class ReduxSelectionTest {
 
     @Test fun deletingOnlyQ2LeavesTq1AndUserWorkUntouched() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
-        val manager = ModelManager(context, fixedModel = ModelCatalog.REDUX_Q2)
+        val manager = ModelManager(context, slot = ModelSlot(
+            listOf(ModelCatalog.REDUX_Q2), ModelCatalog.REDUX_Q2, ModelSlotPreference.SPEECH))
         val tq1File = manager.directory(ModelCatalog.REDUX_TERNARY).resolve("model.gguf")
         assertTrue(tq1File.parentFile!!.mkdirs())
         tq1File.writeText("pre-existing TQ1 model")

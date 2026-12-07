@@ -345,6 +345,7 @@
     <string name="diarization_auto">Auto (up to 8)</string>
     <string name="diarization_count_help">Auto detects up to 8 speakers. One speaker labels the text directly without running the diarization model. Other counts limit persistent speaker identities; they do not create speakers who have not spoken. Changes apply to the next recording.</string>
     <string name="diarization_model_info">NVIDIA Nemotron-3-Diarization · Q8_0 · 107 MB · OpenMDW-1.1. Download once, or import a folder containing Nemotron-3-Diarization.q8_0.gguf. Processing is offline.</string>
+    <string name="diarization_model_info_quant">Choose a quantization above, or import a folder containing %1$s.</string>
     <string name="diarization_install_first">Download or import the speaker diarization model in Settings, or turn off speaker labels.</string>
     <string name="diarization_model_ready">Diarization model installed. Used automatically when speaker labels are enabled.</string>
     <string name="speaker_label">Speaker %1$d</string>
@@ -543,4 +544,62 @@
     <string name="import_keep_audio">Keep audio</string>
     <string name="import_transcript_only">Transcript only</string>
     <string name="import_reset_choices">Reset remembered audio import choices</string>
+
+    <!-- Quantization selector, shared by the speaker and speech model cards. -->
+    <string name="quant_model_quantization">Quantization</string>
+    <string name="quant_model_expand">Choose a quantization</string>
+    <string name="quant_model_state_ready">ready</string>
+    <string name="quant_model_state_downloaded">downloaded</string>
+    <string name="quant_model_state_missing">not downloaded</string>
+    <string name="quant_model_automatic_reason">Automatic for %1$s</string>
+    <string name="quant_model_action_download">Download and use</string>
+    <string name="quant_model_action_verify">Verify and use</string>
+    <string name="quant_model_action_use">Use</string>
+    <string name="quant_model_action_in_use">In use</string>
+    <string name="quant_model_use_automatic">Use automatic choice</string>
+    <string name="quant_model_delete_file">Delete downloaded file</string>
+    <string name="quant_model_remove">Remove</string>
+    <string name="quant_model_delete_title">Delete this quantization?</string>
+    <string name="quant_model_delete_body">%1$s will be removed from this device. You can download it again later.</string>
+    <string name="quant_model_remove_title">Remove this model?</string>
+    <string name="quant_model_remove_body">%1$s and its downloaded quantizations will be removed from this device. Built-in models are not affected.</string>
+    <string name="quant_model_architecture_error">This file uses the “%1$s” architecture, which this app cannot run. It was not enabled.</string>
+    <string name="quant_model_user_added">User-added</string>
+    <string name="quant_model_license">License: %1$s</string>
+    <string name="quant_model_license_unknown">License not stated by the repository</string>
+    <string name="quant_model_apply_failed">The selected model could not be verified, so the previous model stays active.</string>
+
+    <!-- Speaker model section -->
+    <string name="speaker_quant_help">Smaller quantizations use less memory. Every listed quantization kept speaker identity on the project test recording.</string>
+    <string name="speaker_quant_title">NVIDIA Nemotron-3-Diarization</string>
+    <string name="speaker_quant_automatic">Automatic choice for this device</string>
+    <string name="speaker_quant_chosen">Chosen by you, overriding the automatic choice</string>
+
+    <!-- Add a model from Hugging Face (Settings only). -->
+    <string name="hub_add_action">Add model from Hugging Face</string>
+    <string name="hub_add_title">Add model from Hugging Face</string>
+    <string name="hub_add_body">Paste a repository link. Only https://huggingface.co/owner/repository is accepted. Files are checked against the published SHA-256 and the GGUF architecture before the model can be enabled.</string>
+    <string name="hub_add_field">Repository URL</string>
+    <string name="hub_resolve">Preview</string>
+    <string name="hub_resolving">Reading the repository…</string>
+    <string name="hub_preview_files">%1$d variants · %2$d MB</string>
+    <string name="hub_preview_add">Add model</string>
+    <string name="hub_preview_added_from">Added from %1$s</string>
+    <string name="hub_reject_no_hash">%1$s: no SHA-256 published, cannot be verified</string>
+    <string name="hub_reject_unknown_size">%1$s: size not published</string>
+    <string name="hub_reject_too_large">%1$s: larger than the per-file limit</string>
+    <string name="hub_reject_too_many">%1$s: the repository has more files than the limit</string>
+    <string name="hub_reject_over_budget">%1$s: the repository exceeds the total size limit</string>
+    <string name="hub_error_invalid">Only https://huggingface.co/owner/repository links are accepted.</string>
+    <string name="hub_error_not_found">Repository not found.</string>
+    <string name="hub_error_gated">This repository requires access approval on Hugging Face.</string>
+    <string name="hub_error_rate_limited">Hugging Face is rate limiting requests. Try again shortly.</string>
+    <string name="hub_error_network">Could not reach Hugging Face. Check the connection and retry.</string>
+    <string name="hub_error_http">Hugging Face returned an unexpected response (HTTP %1$d).</string>
+    <string name="hub_error_malformed">The repository card could not be read.</string>
+    <string name="hub_error_empty">This repository has no GGUF variant that can be verified.</string>
+    <string name="hub_error_duplicate">This repository has already been added.</string>
+    <string name="hub_preview_license">License: %1$s</string>
+    <string name="hub_preview_license_missing">License not stated by the repository</string>
+    <string name="hub_user_section">User-added models</string>
 </resources>

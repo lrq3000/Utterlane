@@ -68,7 +68,7 @@ class ModelResumeTest {
             val completion = async(Dispatchers.IO) { manager.downloadModel() }
             try {
                 assertTrue(waiting.await(8, TimeUnit.SECONDS))
-                assertEquals(ModelManager.DownloadState.Downloading(50, connecting = true), manager.downloadState.value)
+                assertEquals(ModelManager.DownloadState.Downloading(50, connecting = true, targetId = f.model.id), manager.downloadState.value)
             } finally { reply.countDown(); completion.await() }
             assertEquals(listOf(null, "bytes=3-"), f.requests.map { it.header("Range") })
             assertNull(f.requests[1].header("If-Range"))
@@ -201,7 +201,7 @@ class ModelResumeTest {
 
     private class Fixture(responses: Array<out (Request) -> Response>, includeSecond: Boolean) : AutoCloseable {
         private val context = RuntimeEnvironment.getApplication()
-        private val model = ModelDefinition("resume-test-${UUID.randomUUID()}", "Resume test", ModelBackend.CRISP, buildList {
+        val model = ModelDefinition("resume-test-${UUID.randomUUID()}", "Resume test", ModelBackend.CRISP, buildList {
             val hash = MessageDigest.getInstance("SHA-256").digest("abcdef".toByteArray()).joinToString("") { "%02x".format(it) }
             add(ModelArtifact("https://resume.invalid/a.gguf", "a.gguf", 6, hash))
             if (includeSecond) add(ModelArtifact("https://resume.invalid/tokens.txt", "tokens.txt", 5, null))
@@ -213,7 +213,8 @@ class ModelResumeTest {
             requests += request
             responses.getOrNull(index)?.invoke(request) ?: throw IOException("Unexpected request")
         }.build()
-        fun manager() = ModelManager(context, client, model)
+        fun manager() = ModelManager(context, client,
+            ModelSlot(listOf(model), model, ModelSlotPreference.SPEECH))
         override fun close() {
             val target = manager().directory()
             target.deleteRecursively()
