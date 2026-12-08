@@ -11,6 +11,7 @@ on:
 
 jobs:
   build:
+    name: Android build
     runs-on: ubuntu-latest
     # Skip debug build for tags - release job handles those
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
