@@ -100,7 +100,8 @@ jobs:
 
   release:
     name: Sign and attach release APK and Play bundle
-    if: github.event_name == 'release'
+    # Signed publishing is opt-in; without this variable the job is skipped rather than failing on missing release secrets.
+    if: github.event_name == 'release' && vars.UTTERLANE_RELEASE_SIGNING == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -92,6 +92,12 @@ development debug key or generate a fresh distribution key on each CI run.
 
 ### GitHub Actions setup
 
+#### Opt-in signed publishing
+
+Signed CI publishing is opt-in. Create the Actions environment named **release**, add its four `UTTERLANE_*` signing secrets (`UTTERLANE_KEYSTORE_BASE64`, `UTTERLANE_STORE_PASSWORD`, `UTTERLANE_KEY_ALIAS`, `UTTERLANE_KEY_PASSWORD`), and set the repository variable `UTTERLANE_RELEASE_SIGNING` to `true` in **Settings → Secrets and variables → Actions → Variables**. While that variable is absent or `false`, tag pushes and published releases skip the release job that would sign and publish, the runs do not fail (a tag run with every job skipped reports as skipped), and the public GitHub release is published manually with the debug APK build, as releases 2.4.2, 2.5.1, 2.5.2 and 2.7.0 were. Missing secrets with the variable set to `true` still fail closed rather than attaching a debug APK as a release signature.
+
+The numbered signed-release steps below apply once this opt-in is enabled.
+
 1. In `lrq3000/Utterlane`, create an Actions environment named **release**.
 2. Add these environment secrets:
    - `UTTERLANE_KEYSTORE_BASE64`: the keystore encoded as one Base64 string.
