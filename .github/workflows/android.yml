@@ -130,7 +130,7 @@ jobs:
     - name: Build release APK and AAB
       id: test-build
       run: |
-        python3 -m unittest discover -s tools/tests
+        python3 tools/run_python_tests.py
         ./gradlew testDebugUnitTest assembleRelease bundleRelease --console=plain --quiet
 
     - name: Preserve Android test failure reports
