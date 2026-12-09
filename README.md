@@ -86,9 +86,10 @@ Linux. It keeps dictation, Markdown notes, speaker-labelled meetings and lecture
 captions in one workspace, with the same on-device promise.
 
 Only **Windows x64** is packaged and tested today; it is published as a
-public preview. **macOS, Linux X11 and Linux Wayland are experimental**: they
-build from source, but native validation is still in progress. Download or build
-it from the [desktop repository](https://github.com/Utterlane/Utterlane-Desktop)
+public preview. **macOS, Linux X11 and Linux Wayland are experimental**: their
+source is published, but they are not packaged and native validation is still in
+progress. Download or build it from the
+[desktop repository](https://github.com/Utterlane/Utterlane-Desktop)
 and its [releases](https://github.com/Utterlane/Utterlane-Desktop/releases).
 
 ### Your first dictation
