@@ -55,7 +55,26 @@ class UtterlaneApp : Application() {
     lateinit var modelManager: ModelManager
         private set
 
-    val diarizationModels by lazy { ModelManager(this, fixedModel = io.github.lrq3000.utterlane.asr.DiarizationModel.definition) }
+    /**
+     * Speaker labeling installs one variant of the Nemotron ladder. The automatic
+     * variant is derived from total RAM exactly once per process, and an explicit
+     * user choice (persisted by [io.github.lrq3000.utterlane.settings.SettingsRepository])
+     * always overrides it.
+     */
+    val diarizationModels by lazy {
+        ModelManager(this, slot = io.github.lrq3000.utterlane.asr.ModelSlot(
+            io.github.lrq3000.utterlane.asr.DiarizationModel.quants,
+            io.github.lrq3000.utterlane.asr.SpeakerModelRamp.modelForDevice(
+                io.github.lrq3000.utterlane.util.DeviceMemory.totalBytes(this)
+            ),
+            io.github.lrq3000.utterlane.asr.ModelSlotPreference.SPEAKER
+        ))
+    }
+
+    /** Hub metadata access. The rest of the app never calls the API directly. */
+    val hub: io.github.lrq3000.utterlane.hub.HubCatalog by lazy {
+        io.github.lrq3000.utterlane.hub.HuggingFaceHub()
+    }
 
     lateinit var recognizerManager: RecognizerManager
         private set

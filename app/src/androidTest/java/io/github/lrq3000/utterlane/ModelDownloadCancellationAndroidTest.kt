@@ -32,7 +32,7 @@ class ModelDownloadCancellationAndroidTest {
         val hash = MessageDigest.getInstance("SHA-256").digest(good).joinToString("") { "%02x".format(it) }
         val model = ModelDefinition("onboarding-verified-${UUID.randomUUID()}", "Verified fixture", ModelBackend.CRISP,
             listOf(ModelArtifact("https://onboarding-verified.invalid/model", "model.gguf", good.size.toLong(), hash)))
-        val manager = ModelManager(context, client, model)
+        val manager = ModelManager(context, client, ModelSlot(listOf(model), model, ModelSlotPreference.SPEECH))
         try {
             manager.downloadModel()
             assertEquals(ModelManager.ErrorType.CHECKSUM_MISMATCH, (manager.downloadState.value as ModelManager.DownloadState.Error).type)
@@ -63,7 +63,7 @@ class ModelDownloadCancellationAndroidTest {
         }).build()
         val model = ModelDefinition("onboarding-cancel-test", "Cancellation fixture", ModelBackend.CRISP,
             listOf(ModelArtifact("https://onboarding-cancel.invalid/model", "model.gguf", 16, null)))
-        val manager = ModelManager(context, client, model)
+        val manager = ModelManager(context, client, ModelSlot(listOf(model), model, ModelSlotPreference.SPEECH))
         val job = launch(Dispatchers.IO) { manager.downloadModel() }
         try {
             assertTrue("DNS was not reached", entered.await(5, TimeUnit.SECONDS))

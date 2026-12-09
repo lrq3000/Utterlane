@@ -18,6 +18,8 @@ import io.github.lrq3000.utterlane.asr.DiarizationModel
 import io.github.lrq3000.utterlane.asr.ModelCatalog
 import io.github.lrq3000.utterlane.asr.ModelDefinition
 import io.github.lrq3000.utterlane.asr.ModelManager
+import io.github.lrq3000.utterlane.asr.QuantReadiness
+import io.github.lrq3000.utterlane.asr.SpeakerModelRamp
 import io.github.lrq3000.utterlane.asr.CapturePhase
 import io.github.lrq3000.utterlane.service.DictationSession
 import io.github.lrq3000.utterlane.service.finishForegroundDictation
@@ -64,10 +66,30 @@ class AppOnboardingServices(private val app: UtterlaneApp) : OnboardingServices 
         definitions[ModelCatalog.PARAKEET_V3.id]?.let { option(it, "Parakeet v3", ModelExplanation.ORIGINAL) }
     )
     private val featuredIds = featured.map { it.id }.toSet()
-    private val ram = ActivityManager.MemoryInfo().also {
-        app.getSystemService(ActivityManager::class.java).getMemoryInfo(it)
-    }.totalMem
+    private val ram = io.github.lrq3000.utterlane.util.DeviceMemory.totalBytes(app)
     private val installerPackage by lazy { app.onboardingInstallerPackage() }
+
+    /** Cheapest useful readiness snapshot; digests run on IO, never in the composition. */
+    private val speakerReadiness = MutableStateFlow<Map<String, QuantReadiness>>(emptyMap())
+
+    private suspend fun refreshSpeakerReadiness() {
+        speakerReadiness.value = withContext(Dispatchers.IO) {
+            DiarizationModel.quants.associate { quant ->
+                quant.id to when {
+                    !speakers.isInstalled(quant) -> QuantReadiness.MISSING
+                    speakers.verifyInstalled(quant) -> QuantReadiness.READY
+                    else -> QuantReadiness.DOWNLOADED
+                }
+            }
+        }
+    }
+
+    private data class SpeakerState(
+        val model: ModelDefinition,
+        val download: ModelManager.DownloadState,
+        val explicitId: String?,
+        val readiness: Map<String, QuantReadiness>
+    )
 
     private fun option(model: ModelDefinition, name: String = model.name,
         explanation: ModelExplanation = ModelExplanation.CURRENT, tier: ModelTier? = null) =
@@ -83,17 +105,25 @@ class AppOnboardingServices(private val app: UtterlaneApp) : OnboardingServices 
         }.combine(settings.speakerCount) { prefs, count -> prefs.copy(speakerCount = count) }
             .combine(settings.hasSavedSettings) { prefs, configured -> prefs.copy(previouslyConfigured = configured) }
 
-        return combine(preferences, speech.selected, speech.downloadState, speakers.downloadState, permissions) {
-            prefs, selected, download, speakerDownload, granted ->
+        val speakerState = combine(speakers.selected, speakers.downloadState, settings.speakerModelId, speakerReadiness) {
+            model, download, explicit, readiness -> SpeakerState(model, download, explicit, readiness)
+        }
+
+        return combine(preferences, speech.selected, speech.downloadState, speakerState, permissions) {
+            prefs, selected, download, speaker, granted ->
             val models = if (selected.id in featuredIds) featured else featured + option(selected)
             val firstIndex = if (recommendedTier == null) models.indexOfFirst { it.id == selected.id }
                 else featured.indexOfFirst { it.tier == recommendedTier }
             val orderedModels = if (firstIndex > 0) models.toMutableList().apply { add(0, removeAt(firstIndex)) }
                 else models
             OnboardingDeviceState(models = orderedModels,
-                selectedModelId = selected.id, ramBytes = ram, speakerBytes = DiarizationModel.definition.downloadBytes,
+                selectedModelId = selected.id, ramBytes = ram, speakerBytes = speaker.model.downloadBytes,
                 preferences = prefs, permissions = granted, speechTransfer = transferState(download),
-                speakerTransfer = transferState(speakerDownload),
+                speakerTransfer = transferState(speaker.download),
+                speakerModelId = speaker.model.id,
+                speakerAutomaticId = SpeakerModelRamp.modelForDevice(ram).id,
+                speakerExplicitId = speaker.explicitId,
+                speakerReadiness = speaker.readiness,
                 showRestrictedSettingsHelp = granted.shouldShowRestrictedSettingsHelp(Build.VERSION.SDK_INT, installerPackage))
         }.combine(ready) { state, initialized -> state.copy(initialized = initialized) }
             .stateIn(scope, SharingStarted.Eagerly, OnboardingDeviceState())
@@ -102,6 +132,7 @@ class AppOnboardingServices(private val app: UtterlaneApp) : OnboardingServices 
     override suspend fun initialize() {
         speech.initializeSelection()
         speakers.initializeSelection()
+        refreshSpeakerReadiness()
         refreshPermissions()
         ready.value = true
     }
@@ -151,9 +182,21 @@ class AppOnboardingServices(private val app: UtterlaneApp) : OnboardingServices 
         if (folder == null) manager.downloadModel() else manager.importFromFolder(folder)
         val result = manager.downloadState.value
         if (result is ModelManager.DownloadState.Error) error(result.details ?: app.getString(R.string.model_error_checksum))
+        if (speakers) refreshSpeakerReadiness()
     }
     override suspend fun verify(speakers: Boolean) = (if (speakers) this.speakers else speech).ensureVerified()
     override fun cancelTransfer(speakers: Boolean) = (if (speakers) this.speakers else speech).cancelTransfer()
+
+    override suspend fun installSpeaker(id: String): Boolean {
+        val installed = speakers.activate(DiarizationModel.findOrThrow(id))
+        refreshSpeakerReadiness()
+        return installed
+    }
+
+    override suspend fun useAutomaticSpeaker() {
+        speakers.useAutomaticSelection()
+        refreshSpeakerReadiness()
+    }
     override suspend fun setTheme(mode: String) {
         require(mode == "system" || mode == "light" || mode == "dark")
         settings.setThemeMode(mode)

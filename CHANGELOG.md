@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.7.0] - 2026-12-07
+
+### Added
+- Speaker labeling offers every published quantization of the diarization model in one card, with a dropdown that shows which quant is ready, downloaded or not downloaded. The app suggests a quant from the device's RAM (q3_k below 8 GB, q4_k below 12 GB, q5_k below 16 GB, q8_0 at 16 GB and above) and remembers an explicit choice.
+- Settings can add a model from a Hugging Face repository URL. The app lists its GGUF quants, verifies size and SHA-256, checks the architecture, and keeps the parsed catalog for offline use.
+- Moondream Parakeet Ultra and Redux now list all their published quants in the same card.
+
 ## [2.6.0] - 2026-12-06
 
 ### Changed

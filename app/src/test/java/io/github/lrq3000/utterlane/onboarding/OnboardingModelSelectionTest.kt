@@ -84,6 +84,9 @@ class OnboardingModelSelectionTest {
     private suspend fun initialize(ram: Long, replay: Boolean = false): OnboardingUiState = withContext(Dispatchers.Main) {
         shadowOf(app.getSystemService(ActivityManager::class.java))
             .setMemoryInfo(ActivityManager.MemoryInfo().apply { totalMem = ram })
+        // One process reads RAM once, so a test that simulates several devices must
+        // clear that single read between iterations.
+        io.github.lrq3000.utterlane.util.DeviceMemory.resetForTest()
         val store = ViewModelStore()
         val model = OnboardingViewModel(AppOnboardingServices(app), repository, app::getString)
         store.put("model-selection-test", model)

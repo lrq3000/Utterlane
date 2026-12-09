@@ -66,6 +66,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val SELECTED_MODEL_KEY = stringPreferencesKey("selected_model")
         private val DIARIZATION_KEY = booleanPreferencesKey("speaker_diarization")
         private val SPEAKER_COUNT_KEY = intPreferencesKey("speaker_count")
+        // Null means "let the RAM-derived recommendation choose"; a stored id is an
+        // explicit user decision and always wins over the automatic choice.
+        private val SPEAKER_MODEL_KEY = stringPreferencesKey("speaker_model")
         private val RUNTIME_KEYS = RuntimeOptions().toMap().keys.associateWith { stringPreferencesKey("runtime_$it") }
         private val RUNTIME_GROUP_KEYS = RuntimeOptions.fields.groupBy { it.group }
             .mapValues { (_, fields) -> fields.map { it.key }.toSet() }
@@ -237,9 +240,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val selectedModelId: Flow<String> = dataStore.data.map { it[SELECTED_MODEL_KEY] ?: ModelCatalog.DEFAULT.id }
     val diarizationEnabled: Flow<Boolean> = dataStore.data.map { it[DIARIZATION_KEY] ?: false }
     val speakerCount: Flow<Int> = dataStore.data.map { (it[SPEAKER_COUNT_KEY] ?: 0).takeIf { n -> n in 0..8 } ?: 0 }
+
+    /** Explicit speaker quant, or null while the RAM-derived automatic choice applies. */
+    val speakerModelId: Flow<String?> = dataStore.data.map { it[SPEAKER_MODEL_KEY] }
     suspend fun setDiarizationEnabled(enabled: Boolean) { dataStore.edit { it[DIARIZATION_KEY] = enabled } }
     suspend fun setSpeakerCount(count: Int) { require(count in 0..8); dataStore.edit { it[SPEAKER_COUNT_KEY] = count } }
     suspend fun setSelectedModelId(id: String) { dataStore.edit { it[SELECTED_MODEL_KEY] = id } }
+    suspend fun setSpeakerModelId(id: String?) {
+        dataStore.edit { if (id == null) it.remove(SPEAKER_MODEL_KEY) else it[SPEAKER_MODEL_KEY] = id }
+    }
 
     suspend fun setHistoryRetention(retention: HistoryRetention) {
         dataStore.edit {

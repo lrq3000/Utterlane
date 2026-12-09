@@ -41,7 +41,7 @@ Utterlane is a free, open-source offline voice-typing and audio-transcription ap
 - **Streaming text as you speak:** receive completed speech segments while recording continues.
 - **Record directly in the app:** the Blue Notebook home screen brings recording,
   local audio-file loading, audio history and transcripts together.
-- **Utterly optimized instant transcriptions:** When you stop speaking, the transcription is often already done. That's because of unique clever optimizations, allowing to start recording before the model is fully loaded, and careful workload and memory handling between transcription and audio recording allows to concurrently do both with no performance hit.
+- **Utterly optimized instant transcriptions:** When you stop speaking, the transcription is often already done. That's because of unique clever optimizations, allowing to start recording before the model is fully loaded, and careful workload and memory handling between transcription and audio recording allows to concurrently do both with no performance hit. The measured evidence and platform status are in the [optimization record](docs/performance.md).
 - **Offline model choice:** Fresh setup preselects Moondream Parakeet Redux Q2_0 (~217 MB), Ultra Q4, or Ultra Q8 according to the device’s total RAM. Compact Redux TQ1 (~159 MB) and NVIDIA Parakeet v3 remain available. Utterlane also imports compatible custom CrispASR models (for example R2T2).
 - **Reliable, robust:** Hardened recording and transcription that leaves no room for failure. Worst case scenario, voice recordings history with autopruning allows you to always recover from a failed transcription.
 - **Works across apps:** use a keyboard mic, accessibility button, or floating mic.

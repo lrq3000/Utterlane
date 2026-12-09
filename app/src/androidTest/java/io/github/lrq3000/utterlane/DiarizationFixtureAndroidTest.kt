@@ -92,6 +92,9 @@ class DiarizationFixtureAndroidTest {
         val count = args.getString("speakers", "0").toInt().also { require(it in 0..8) }
         val enabled = args.getString("diarization", "true").toBooleanStrict()
         val repeats = args.getString("repeats", "1").toInt().also { require(it in 1..8) }
+        // Which speaker weights to open. Defaults to the reference Q8_0 so existing
+        // evidence stays comparable; a quant selection passes its own absolute path.
+        val speakerModelPath = args.getString("speaker_model_path", "/sdcard/Download/Nemotron-3-Diarization.q8_0.gguf")
         val sourceTag = args.getString("asr_source_tag")?.also {
             require(it.matches(Regex("[a-zA-Z0-9_-]+")) && it != tag)
         }
@@ -150,7 +153,7 @@ class DiarizationFixtureAndroidTest {
         }
         val speaker = if (enabled && count != 1) {
             val start = SystemClock.elapsedRealtime()
-            CrispSpeakerStream("/sdcard/Download/Nemotron-3-Diarization.q8_0.gguf", options) { units, stage ->
+            CrispSpeakerStream(speakerModelPath, options) { units, stage ->
                 val now = SystemClock.elapsedRealtimeNanos()
                 val elapsed = now - stageStarted
                 nativeStageNanos[stage] = (nativeStageNanos[stage] ?: 0L) + elapsed
@@ -179,6 +182,9 @@ class DiarizationFixtureAndroidTest {
             override fun close() { speaker?.close() }
         }
         val processor = if (enabled) DiarizedWindowProcessor(backend, observed, count, options = options) else null
+        // Label evidence: distinct speaker indices the native stream actually assigned
+        // to ASR words. -1 (UNLABELED) is never counted as a label.
+        val speakersSeen = sortedSetOf<Int>()
         val store = TranscriptStore(File(app.cacheDir, "fixture-${System.nanoTime()}.txt"))
         val session = TranscriptionSession(store, StreamingCorrections(emptyList()), {}, decode = { window ->
             words.appendText(JSONObject().put("window", windowIndex).put("start", window.startSample).put("owned_start", window.ownedStart).put("owned_end", window.ownedEnd).toString() + "\n")
@@ -193,7 +199,7 @@ class DiarizationFixtureAndroidTest {
             owned = end; windowIndex++
         }, decodeSpeakers = processor?.let { p -> { window ->
             words.appendText(JSONObject().put("window", windowIndex).put("start", window.startSample).put("owned_start", window.ownedStart).put("owned_end", window.ownedEnd).toString() + "\n")
-            p.process(window)
+            p.process(window).also { spans -> spans.forEach { span -> if (span.speaker >= 0) speakersSeen += span.speaker } }
         } }, options = options, finishSpeakers = processor?.let { p -> { p.finish() } })
         val started = SystemClock.elapsedRealtime()
         var accepted = 0L
@@ -211,7 +217,8 @@ class DiarizationFixtureAndroidTest {
             }
             session.finish()
             recorded?.requireConsumed()
-            File(directory, "${fixture}_transcript_$tag.txt").writeText(store.file.readText())
+            val transcript = store.file.readText()
+            File(directory, "${fixture}_transcript_$tag.txt").writeText(transcript)
             File(directory, "$fixture.summary.json").writeText(JSONObject().apply {
                 put("options", JSONObject(options.toMap())); put("diarization", enabled); put("speakers", count)
                 put("samples", accepted); put("processed_samples", owned); put("fed_to_speakers", fed)
@@ -220,10 +227,26 @@ class DiarizationFixtureAndroidTest {
                 put("asr_source_tag", sourceTag ?: JSONObject.NULL)
                 put("native_stage_ms", JSONObject(nativeStageNanos.mapValues { it.value / 1_000_000.0 }))
                 put("native_forward_ms", JSONArray(forwardMillis))
+                put("speaker_model_path", speakerModelPath)
+                put("speaker_indices", JSONArray(speakersSeen.toList()))
             }.toString(2))
+            // Evidence above is written before any assertion, so a strict-count
+            // failure still leaves the labels and transcript for inspection.
+            if (enabled && count != 1) {
+                File(directory, "${fixture}_speakers_$tag.json").writeText(JSONArray(speakersSeen.toList()).toString())
+                if (fixture == "test-2-speakers-french-3-turns") {
+                    // The app renders each span with its speaker label; two distinct
+                    // labels in the transcript are direct evidence that the weights
+                    // under test discriminated both speakers.
+                    assertTrue("Expected at least two speaker labels, got $speakersSeen\n$transcript",
+                        speakersSeen.size >= 2)
+                    assertTrue("Missing Speaker 1 label\n$transcript", transcript.contains("Speaker 1"))
+                    assertTrue("Missing Speaker 2 label\n$transcript", transcript.contains("Speaker 2"))
+                }
+            }
             assertEquals(accepted, owned)
             if (enabled && count != 1) { assertEquals(accepted, fed); assertTrue(nativeCalls > 0) }
-            android.util.Log.i("DiarizationFixture", "$fixture $tag: samples=$accepted forwards=$nativeCalls elapsed=${SystemClock.elapsedRealtime() - started}ms")
+            android.util.Log.i("DiarizationFixture", "$fixture $tag: samples=$accepted forwards=$nativeCalls speakers=$speakersSeen elapsed=${SystemClock.elapsedRealtime() - started}ms")
         } finally { session.close(); processor?.close(); native.close(); frames.close(); store.dispose() }
     }
 

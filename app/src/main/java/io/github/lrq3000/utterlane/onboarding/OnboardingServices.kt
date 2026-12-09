@@ -29,6 +29,13 @@ data class OnboardingDeviceState(
     val permissions: OnboardingPermissions = OnboardingPermissions(),
     val speechTransfer: OnboardingTransfer = OnboardingTransfer(),
     val speakerTransfer: OnboardingTransfer = OnboardingTransfer(),
+    /** Speaker quant the card must show as active. */
+    val speakerModelId: String = "",
+    /** RAM-derived speaker quant, marked in the card as the automatic choice. */
+    val speakerAutomaticId: String = "",
+    /** Null while the automatic choice applies; a stored id is the user's override. */
+    val speakerExplicitId: String? = null,
+    val speakerReadiness: Map<String, io.github.lrq3000.utterlane.asr.QuantReadiness> = emptyMap(),
     val showRestrictedSettingsHelp: Boolean = false
 )
 
@@ -41,6 +48,10 @@ interface OnboardingServices {
     suspend fun transfer(speakers: Boolean, folder: Uri? = null)
     suspend fun verify(speakers: Boolean): Boolean
     fun cancelTransfer(speakers: Boolean)
+    /** Download (if needed), verify and enable one speaker quantization. */
+    suspend fun installSpeaker(id: String): Boolean
+    /** Drop the explicit override and return to the RAM-derived choice. */
+    suspend fun useAutomaticSpeaker()
     suspend fun setTheme(mode: String)
     suspend fun setSpeakers(enabled: Boolean)
     suspend fun setMonitor(enabled: Boolean)

@@ -1,5 +1,7 @@
 # Diarization throughput investigation — 2026-10-08
 
+> **Consolidated optimization record:** [Utterlane Mobile optimizations](../performance.md). The optimization items and cross-platform statuses now live there; this file is retained as the dated measurement record, including the method, CSV and fingerprints.
+
 ## Outcome
 
 **Adoption follow-up:** After reviewing these results, the maintainer requested
