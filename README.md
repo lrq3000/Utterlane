@@ -79,6 +79,18 @@ using the button above, or find `Utterlane/Utterlane` in
 [installation guide](docs/user-guide.md#installation-and-updates) for update
 options and advice on switching between distribution channels.
 
+### Also on desktop
+
+Utterlane Desktop is a separate, local-first application for Windows, macOS and
+Linux. It keeps dictation, Markdown notes, speaker-labelled meetings and lecture
+captions in one workspace, with the same on-device promise.
+
+Only **Windows 10/11 x64** is packaged and tested today; it is published as a
+public preview. **macOS, Linux X11 and Linux Wayland are experimental**: they
+build from source, but native validation is still in progress. Download or build
+it from the [desktop repository](https://github.com/Utterlane/Utterlane-Desktop)
+and its [releases](https://github.com/Utterlane/Utterlane-Desktop/releases).
+
 ### Your first dictation
 
 1. Open **Utterlane** and follow the **setup guide**. Choose a recommended speech
