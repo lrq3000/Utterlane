@@ -949,7 +949,7 @@ private fun SettingsScreen(
                 modifier = Modifier.clickable {
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/lrq3000/Utterlane/blob/main/PRIVACY_POLICY.md")))
+                            Uri.parse("https://github.com/Utterlane/Utterlane/blob/main/PRIVACY_POLICY.md")))
                     } catch (_: ActivityNotFoundException) {
                         Toast.makeText(context, R.string.error_no_browser, Toast.LENGTH_LONG).show()
                     }

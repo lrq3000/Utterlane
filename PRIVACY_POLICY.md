@@ -120,7 +120,7 @@ We may update this privacy policy from time to time. Changes will be posted in t
 
 For questions about this privacy policy, contact Stephen Karl Larroque at
 [LRQ3000@GMAIL.COM](mailto:LRQ3000@GMAIL.COM), or open an issue at:
-https://github.com/lrq3000/Utterlane/issues
+https://github.com/Utterlane/Utterlane/issues
 
 ## Open Source
 

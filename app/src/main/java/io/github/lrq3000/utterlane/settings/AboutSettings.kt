@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.lrq3000.utterlane.R
 
-private const val REPOSITORY = "github.com/lrq3000/Utterlane"
+private const val REPOSITORY = "github.com/Utterlane/Utterlane"
 
 @Composable
 internal fun AboutSettings() {

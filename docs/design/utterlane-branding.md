@@ -63,13 +63,13 @@ substitution is involved. See the [approved UI specification](../superpowers/spe
 - Application ID and Kotlin/Java namespace: `io.github.lrq3000.utterlane`.
 - Application class: `UtterlaneApp`; Compose theme: `UtterlaneTheme`.
 - Android styles: `Theme.Utterlane`; native library: `utterlane_crisp`.
-- Project, support and release URLs: `https://github.com/lrq3000/Utterlane`.
+- Project, support and release URLs: `https://github.com/Utterlane/Utterlane`.
 - Maintainer: Stephen Karl Larroque <LRQ3000@GMAIL.COM>.
 
 This is intentionally a separate Android application. Existing installations of
 the upstream app do not transfer their settings, downloaded models, private
 history, accessibility grants or keyboard registration automatically.
-The GitHub repository rename must be performed separately for the new URLs.
+The GitHub repository and its website live under the `Utterlane` organization; the application identity is unchanged.
 
 ## Attribution and history
 

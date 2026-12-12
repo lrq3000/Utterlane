@@ -25,7 +25,7 @@ class OnboardingSampleAsset:
                 original = Path(source).read_bytes()
             else:
                 request = urllib.request.Request(self.URL, headers={
-                    "User-Agent": "Utterlane/2.0 (https://github.com/lrq3000/Utterlane; onboarding sample)"
+                    "User-Agent": "Utterlane/2.0 (https://github.com/Utterlane/Utterlane; onboarding sample)"
                 })
                 with urllib.request.urlopen(request, timeout=60) as response:
                     original = response.read(10_000_001)

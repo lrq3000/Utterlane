@@ -98,7 +98,7 @@ Signed CI publishing is opt-in. Create the Actions environment named **release**
 
 The numbered signed-release steps below apply once this opt-in is enabled.
 
-1. In `lrq3000/Utterlane`, create an Actions environment named **release**.
+1. In `Utterlane/Utterlane`, create an Actions environment named **release**.
 2. Add these environment secrets:
    - `UTTERLANE_KEYSTORE_BASE64`: the keystore encoded as one Base64 string.
    - `UTTERLANE_STORE_PASSWORD`.
@@ -213,7 +213,7 @@ be submitted. Run `fdroid lint io.github.lrq3000.utterlane` from that staging pa
    Category suggestion: **Tools** or **Productivity**, whichever best matches
    your final listing. Contact: **LRQ3000@GMAIL.COM**.
 4. Provide a public privacy-policy URL. The current in-app link is
-   `https://github.com/lrq3000/Utterlane/blob/main/PRIVACY_POLICY.md`.
+   `https://github.com/Utterlane/Utterlane/blob/main/PRIVACY_POLICY.md`.
    Confirm it opens without authentication after the policy changes are published.
 5. Complete **App content**: no ads; no login needed; target audience and content
    rating according to your actual intended users; Data safety; Accessibility API;
