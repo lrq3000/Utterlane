@@ -63,11 +63,7 @@ Utterlane is a free, open-source offline voice-typing and audio-transcription ap
 You need **Android 8.0+ with ARM64 support** and space for a speech model
 (approximately **159–674 MB**).
 
-Download the `Utterlane-<version>-arm64-v8a.apk` from
-[GitHub Releases](https://github.com/Utterlane/Utterlane/releases/latest) and open it
-to install. If prompted, allow installation from your browser or file manager.
-The release APK will be available after the first signed release is published;
-until then, see [building from source](docs/development.md#build-from-source).
+Open the APK under **Assets** on [GitHub Releases](https://github.com/Utterlane/Utterlane/releases/latest) to install it. The current download is a debug build (`Utterlane-<version>-debug-arm64-v8a.apk`); a production-signed release is not yet available. If prompted, allow installation from your browser or file manager. You can also [build from source](docs/development.md#build-from-source).
 
 You can also track releases with [Obtainium](https://github.com/ImranR98/Obtainium)
 using the button above, or find `Utterlane/Utterlane` in

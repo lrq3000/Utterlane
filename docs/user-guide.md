@@ -10,12 +10,7 @@ Use an **Android 8.0+ device with ARM64 support** and leave room for a speech mo
 
 ### GitHub Releases
 
-Open [GitHub Releases](https://github.com/Utterlane/Utterlane/releases/latest),
-download `Utterlane-<version>-arm64-v8a.apk` from **Assets**, and open it to install.
-If Android asks, allow installation from your browser/file manager. Use the APK;
-the `.aab` is a Google Play upload artifact and cannot be installed directly.
-The release APK becomes available after the maintainer publishes the first signed
-release; until then, you can [build from source](development.md#build-from-source).
+Open [GitHub Releases](https://github.com/Utterlane/Utterlane/releases/latest) and install the APK from **Assets**. The current download is a debug build (`Utterlane-<version>-debug-arm64-v8a.apk`); a production-signed release is not yet available. If Android asks, allow installation from your browser or file manager. An `.aab` is a Google Play upload artifact and cannot be installed directly. You can also [build from source](development.md#build-from-source).
 
 ### Obtainium
 

@@ -167,7 +167,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Model-download cancellation no longer waits for a stalled DNS resolver.
 - Folder monitoring uses a FileObserver constructor compatible with Android 8/9.
 
-## [2.0.0] - 2026-10-04
+## 2.0.0 - 2026-10-04
 
 ### Added
 - Incremental microphone and file transcription with bounded audio queues,
@@ -316,7 +316,6 @@ history and are retained as historical records.
 - Model integrity verification with SHA256 checksums
 
 [1.2.2]: https://github.com/hatsch/TranSlander/compare/v1.2.1...v1.2.2
-[2.0.0]: https://github.com/Utterlane/Utterlane/releases/tag/v2.0.0
 [1.2.1]: https://github.com/hatsch/TranSlander/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/hatsch/TranSlander/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/hatsch/TranSlander/compare/v1.1.0...v1.1.1
